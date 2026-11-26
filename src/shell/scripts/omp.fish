@@ -422,9 +422,6 @@ function _omp_serve_abort
 end
 
 function _omp_serve_quit
-    if test -n "$_omp_serve_fifo"; and _omp_serve_alive
-        printf '{"command":"quit"}\n\0' >"$_omp_serve_fifo" 2>/dev/null
-    end
     _omp_serve_stop
     if test -n "$_omp_serve_tempfile"
         rm -f "$_omp_serve_tempfile" "$_omp_serve_tempfile.transient" 2>/dev/null
@@ -613,6 +610,10 @@ function _omp_space_key_handler
     commandline --insert ' '
     commandline --function expand-abbr
 
+    if test (status current-command) = read
+        return
+    end
+
     set --local tooltip_command (commandline --current-buffer | string trim -l | string split --allow-empty -f1 ' ' | string collect)
 
     if test -z "$tooltip_command" || test "$tooltip_command" = "$_omp_tooltip_command"
@@ -633,6 +634,10 @@ end
 
 function _omp_backspace_key_handler
     commandline --function backward-delete-char
+
+    if test (status current-command) = read
+        return
+    end
 
     if test -z "$_omp_tooltip_command"
         return
@@ -659,6 +664,11 @@ end
 # transient prompt
 
 function _omp_enter_key_handler
+    if test (status current-command) = read
+        commandline --function execute
+        return
+    end
+
     if commandline --paging-mode
         set --global _omp_new_prompt 1
         set --global _omp_tooltip_command ''
@@ -713,6 +723,11 @@ function _omp_enter_key_handler
 end
 
 function _omp_ctrl_c_key_handler
+    if test (status current-command) = read
+        commandline --function cancel-commandline
+        return
+    end
+
     if test -z (commandline --current-buffer | string collect)
         return
     end

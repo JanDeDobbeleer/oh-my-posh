@@ -109,6 +109,23 @@ var featureScenarios = []scenario{
 		},
 	},
 	{
+		name:     "transient-read",
+		overlays: []harness.Overlay{harness.Transient},
+		skips: map[string]string{
+			"bash": "this scenario exercises fish read prompt key bindings",
+			"zsh":  "this scenario exercises fish read prompt key bindings",
+			"pwsh": "this scenario exercises fish read prompt key bindings",
+			"nu":   "this scenario exercises fish read prompt key bindings",
+		},
+		run: func(t *testing.T, sh harness.ShellDef, s *harness.Session) {
+			s.SendLine("read -P 'value: ' answer; echo read-accepted-$answer")
+			s.WaitFor(regexp.MustCompile(`(?s)value:.*value: `))
+			s.SendLine("read-value")
+
+			s.WaitFor(regexp.MustCompile(`(?s)read-accepted-read-value.*E2E:0>`))
+		},
+	},
+	{
 		name:     "transient-timing",
 		overlays: []harness.Overlay{harness.TransientTiming},
 		skips: map[string]string{

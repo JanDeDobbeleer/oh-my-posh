@@ -52,8 +52,8 @@ rest of the codebase instead of reviewing the change in isolation.
 
 ### Skill alignment
 
-Markdown: heading levels (no H1, no skipped levels), fenced code blocks with a language tag,
-120-character lines, and required frontmatter.
+Markdown: no skipped heading levels, fenced code blocks with a language tag, and 120-character lines; apply
+the no-H1 and frontmatter rules to website documentation pages.
 
 ### Clean code
 

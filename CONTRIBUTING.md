@@ -78,7 +78,7 @@ Fish and PowerShell, the latter of which is the default.
 The devcontainer definition preinstalls the latest stable oh-my-posh release at build time.
 
 To overwrite the installation's version inside the running devcontainer, you may use the
-VSCode *task* `devcontainer: build omp` to rebuild your oh-my-posh with that of
+VSCode *task* `devcontainer: rebuild oh-my-posh` to rebuild your oh-my-posh with that of
 your running repository's state. (You might see a button for this in your statusbar.)
 
 If the compile succeeds, `oh-my-posh --version` should reply:

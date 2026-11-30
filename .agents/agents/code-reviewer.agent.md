@@ -41,7 +41,7 @@ Load these before reading the code, matched to the file types involved:
 
 - The AGENTS.md non-negotiables, always.
 - `golang` skill for every `.go` file.
-- The AGENTS.md "Docs" rules for every `.md`/`.mdx` file; add `segment-docs` when the file sits
+- The AGENTS.md "Docs" rules for website documentation pages; add `segment-docs` when the file sits
   under `website/docs/segments/`.
 - The matching `project-knowledge` topic file for the touched area, when one exists.
 

@@ -81,8 +81,7 @@ To overwrite the installation's version inside the running devcontainer, you may
 VSCode *task* `devcontainer: rebuild oh-my-posh` to rebuild your oh-my-posh with that of
 your running repository's state. (You might see a button for this in your statusbar.)
 
-If the compile succeeds, `oh-my-posh --version` should reply:
-`development`
+If the compile succeeds, `oh-my-posh --version` should start with `development-`.
 
 Should you somehow mess up your devcontainer's OMP install catastrophically, remember that
 if you do `Codespaces: Rebuild Container` again, you'll be back to the latest stable release.

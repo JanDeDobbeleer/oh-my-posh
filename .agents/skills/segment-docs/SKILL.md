@@ -56,7 +56,7 @@ segments without appearing in a segment-specific `const` block:
 | `always_enabled` | `boolean` | `false` |
 | `display_default` | `boolean` | `true` |
 | `display_error` | `boolean` | `false` |
-| `http_timeout` | `int` | `20` |
+| `http_timeout` | `int` | varies by segment |
 | `cache_duration` | `string` | varies |
 | `access_token` | `string` | `""` |
 | `refresh_token` | `string` | `""` |

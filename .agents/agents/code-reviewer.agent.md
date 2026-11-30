@@ -52,9 +52,6 @@ rest of the codebase instead of reviewing the change in isolation.
 
 ### Skill alignment
 
-Go: `else` after a return, deep nesting, uppercase error strings, an OS or shell call
-made outside the `Environment` abstraction, new cache logic instead of reusing `src/cache/`, and the
-golang skill's test structure rules (table-driven tests, behavior over patch-shape assertions).
 Markdown: heading levels (no H1, no skipped levels), fenced code blocks with a language tag,
 120-character lines, and required frontmatter.
 

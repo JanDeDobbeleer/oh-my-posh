@@ -108,7 +108,7 @@ go test "./..."
 [docs]: <https://ohmyposh.dev/docs>
 [guide]: <https://ohmyposh.dev/docs/contributing/started>
 [cc]: <https://www.conventionalcommits.org/en/v1.0.0/#summary>
-[cc-types]: <https://github.com/JanDeDobbeleer/oh-my-posh/blob/main/.commitlintrc.yml#L23-L33>
+[cc-types]: <https://github.com/JanDeDobbeleer/oh-my-posh/blob/main/.commitlintrc.yml#L9-L22>
 [codespaces-badge]: <https://github.com/codespaces/badge.svg>
 [codespaces-link]: <https://github.com/codespaces/new?hide_repo_select=true&ref=main&repo=175405157>
 [devcontainer-ext]: <https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers>

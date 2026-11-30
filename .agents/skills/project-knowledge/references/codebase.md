@@ -71,8 +71,7 @@
   `Segment.RenderPlaceholder` (config only). Don't add a `Pending` flag to `config.Segment`.
 - The event channel in `prompt/streaming.go` is sized `2*segments+1` so plain sends never block or drop; don't add
   `select`/`default`. The producer's `recover` must log a stack: a silent recover once hid a stuck-segment bug.
-- `prompt/streaming_writer_test.go`'s fake writer writes fields late on purpose, as race bait. `-race` only runs in
-  CI ([release](release.md)).
+- `-race` only runs in CI ([release](release.md)).
 - Serve: process-lifetime initializers (`if X != nil return`) pin first-render state. Reset per render
   (`template.ResetCache()` in `startRenderCycle`); never nil a global that abandoned goroutines may still read.
 - Don't memoize the config in serve: the per-render gob decode gives each cycle its own segment graph, isolated from

@@ -59,8 +59,9 @@ Fix what it reports; never run `fieldalignment -fix`. `.claude/settings.json` an
 
 ## Docs
 
-Docs pages have no H1, because the front-matter `title` renders as the heading; use only H2 and H3. Wrap lines at 120
-characters. Use the `segment-create` skill for a new segment and `segment-docs` for its documentation.
+Docs pages have no H1, because the front-matter `title` renders as the heading; use H2 and H3, with H4 for nested
+template-property types. Wrap lines at 120 characters. Use the `segment-create` skill for a new segment and
+`segment-docs` for its documentation.
 
 ## Project knowledge
 

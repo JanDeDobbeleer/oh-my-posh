@@ -40,8 +40,8 @@ apm install --frozen
 ```
 
 This pulls in the shared skills from [JanDeDobbeleer/agentic][agentic] (conventional commits,
-Go, Markdown, and PowerShell conventions). The project-specific skills (segment-create and
-segment-docs) are already included in the repository.
+Go conventions, and the code-changes workflow). The project-specific skills (project-knowledge,
+segment-create, and segment-docs) are already included in the repository.
 
 ## Pull Request Process
 

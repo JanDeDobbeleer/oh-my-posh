@@ -15,7 +15,7 @@ can be a good starting point.
 
 This project uses [APM (Agent Package Manager)][apm] to manage shared AI agent skills.
 Project-specific skills are embedded in `.agents/skills/`, while shared skills are declared
-in `apm.yml` and installed via APM into the gitignored parts of that same directory.
+in `apm.yml` and installed via APM into that same directory.
 
 ### Install APM
 

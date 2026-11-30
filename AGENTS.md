@@ -32,7 +32,7 @@ Corrections in past sessions keep landing on these. Check each one before you re
 | `src/prompt/`                 | Rendering engine                                                             |
 | `src/runtime/`                | `Environment` abstraction and its mock                                       |
 | `src/cache/`                  | TTL, file, and command-path caching; do not build another cache              |
-| `src/cli/`                    | CLI commands on `src/cmdtree`, registered in `root.go`                       |
+| `src/cli/`                    | CLI commands on `src/cmdtree`; registered by command-file `init()`           |
 | `src/shell/`                  | `oh-my-posh init <shell>`; `scripts/` are embedded, so rebuild after editing |
 | `themes/`                     | Bundled themes, validated against `themes/schema.json`                       |
 | `website/`                    | Docusaurus docs; segment pages live in `website/docs/segments/<category>/`   |

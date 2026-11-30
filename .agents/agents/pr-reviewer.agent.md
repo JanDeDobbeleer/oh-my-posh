@@ -84,8 +84,7 @@ Confirm user-visible changes ship docs in the same PR. A new segment needs every
 
 ### Commits
 
-Check conventional commit type and scope, one logical unit per commit, and that `BREAKING CHANGE`
-appears only for user-facing config behavior.
+Check one logical unit per commit.
 
 ## Verification you run yourself
 

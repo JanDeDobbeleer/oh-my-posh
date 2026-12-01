@@ -97,7 +97,7 @@ Whenever the analysis proposes a change, sketches an architecture, or includes a
 prepare it like a change that will actually be reviewed, even though you will never submit it:
 
 1. Load the rules for every file type the proposal touches: the `golang` skill for `.go` files,
-   the AGENTS.md "Docs" rules for `.md`/`.mdx` files, and both `segment-create` and
+   the AGENTS.md "Docs" rules for website documentation pages, and both `segment-create` and
    `segment-docs` when the proposal involves a new segment.
 2. When the proposal contains a code snippet or a structural design (a new type, a new
    abstraction, a new package, or a cross-module change), invoke `code-reviewer` through the

@@ -15,7 +15,7 @@ can be a good starting point.
 
 This project uses [APM (Agent Package Manager)][apm] to manage shared AI agent skills.
 Project-specific skills are embedded in `.agents/skills/`, while shared skills are declared
-in `apm.yml` and installed via APM into the gitignored parts of that same directory.
+in `apm.yml` and installed via APM into that same directory.
 
 ### Install APM
 
@@ -40,8 +40,8 @@ apm install --frozen
 ```
 
 This pulls in the shared skills from [JanDeDobbeleer/agentic][agentic] (conventional commits,
-Go, Markdown, and PowerShell conventions). The project-specific skills (segment-create and
-segment-docs) are already included in the repository.
+Go conventions, and the code-changes workflow). The project-specific skills (project-knowledge,
+segment-create, and segment-docs) are already included in the repository.
 
 ## Pull Request Process
 
@@ -78,11 +78,10 @@ Fish and PowerShell, the latter of which is the default.
 The devcontainer definition preinstalls the latest stable oh-my-posh release at build time.
 
 To overwrite the installation's version inside the running devcontainer, you may use the
-VSCode *task* `devcontainer: build omp` to rebuild your oh-my-posh with that of
+VSCode *task* `devcontainer: rebuild oh-my-posh` to rebuild your oh-my-posh with that of
 your running repository's state. (You might see a button for this in your statusbar.)
 
-If the compile succeeds, `oh-my-posh --version` should reply:
-`development`
+If the compile succeeds, `oh-my-posh --version` should start with `development-`.
 
 Should you somehow mess up your devcontainer's OMP install catastrophically, remember that
 if you do `Codespaces: Rebuild Container` again, you'll be back to the latest stable release.
@@ -109,7 +108,7 @@ go test "./..."
 [docs]: <https://ohmyposh.dev/docs>
 [guide]: <https://ohmyposh.dev/docs/contributing/started>
 [cc]: <https://www.conventionalcommits.org/en/v1.0.0/#summary>
-[cc-types]: <https://github.com/JanDeDobbeleer/oh-my-posh/blob/main/.commitlintrc.yml#L23-L33>
+[cc-types]: <https://github.com/JanDeDobbeleer/oh-my-posh/blob/main/.commitlintrc.yml#L9-L22>
 [codespaces-badge]: <https://github.com/codespaces/badge.svg>
 [codespaces-link]: <https://github.com/codespaces/new?hide_repo_select=true&ref=main&repo=175405157>
 [devcontainer-ext]: <https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers>

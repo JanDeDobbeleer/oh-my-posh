@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -58,4 +59,34 @@ func TestSmoke(t *testing.T) {
 			session.ExpectExit()
 		})
 	}
+}
+
+func TestFishStreamingExitDoesNotWaitForFIFOReader(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("fish serve uses Unix FIFOs")
+	}
+
+	fish, ok := getShell("fish")
+	if !ok {
+		t.Fatal("fish shell definition not found")
+	}
+
+	cfgPath := harness.WriteConfig(t, func(cfg map[string]any) {
+		cfg["streaming"] = 100
+	})
+	session := harness.Start(t, fish, cfgPath)
+	session.WaitForPrompt()
+
+	session.SendLine(`kill -9 $_omp_serve_pid[1]; sleep 0.1; rm -f "$_omp_serve_fifo"; mkfifo "$_omp_serve_fifo"; function _omp_serve_alive; return 0; end; exit`)
+	session.ExpectExit()
+}
+
+func getShell(name string) (harness.ShellDef, bool) {
+	for _, sh := range harness.Shells {
+		if sh.Name == name {
+			return sh, true
+		}
+	}
+
+	return harness.ShellDef{}, false
 }

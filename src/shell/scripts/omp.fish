@@ -422,9 +422,6 @@ function _omp_serve_abort
 end
 
 function _omp_serve_quit
-    if test -n "$_omp_serve_fifo"; and _omp_serve_alive
-        printf '{"command":"quit"}\n\0' >"$_omp_serve_fifo" 2>/dev/null
-    end
     _omp_serve_stop
     if test -n "$_omp_serve_tempfile"
         rm -f "$_omp_serve_tempfile" "$_omp_serve_tempfile.transient" 2>/dev/null

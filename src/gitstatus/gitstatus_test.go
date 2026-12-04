@@ -46,6 +46,7 @@ func TestLoadParity(t *testing.T) {
 		{Name: "staged mode change", Setup: setupStagedModeChange},
 		{Name: "conflict in fresh subdirectory", Setup: setupConflictInSubdir},
 		{Name: "working mode change", Setup: setupWorkingModeChange},
+		{Name: "working mode change, core.fileMode false", Setup: setupWorkingModeChangeFileModeOff},
 	}
 
 	// Every case runs under both stat strategies: the in-walk comparison
@@ -165,6 +166,28 @@ func TestLoadParityExcludePrecedence(t *testing.T) {
 	writeFile(t, os.Getenv("XDG_CONFIG_HOME"), "git/ignore", "*.log\n")
 	writeFile(t, gitPath(t, dir, "--git-dir"), "info/exclude", "!keep.log\n")
 	writeFile(t, dir, "keep.log", "kept\n")
+	writeFile(t, dir, "drop.log", "dropped\n")
+
+	assertParity(t, dir, "")
+}
+
+// TestLoadParityGlobalExcludesFile sets the global excludes file with the
+// key name spelled as in the git docs, which `git config` writes verbatim:
+// git matches config key names case-insensitively.
+func TestLoadParityGlobalExcludesFile(t *testing.T) {
+	skipIfNoGit(t)
+	hermeticHome(t)
+
+	dir := t.TempDir()
+	initGitRepo(t, dir)
+
+	writeFile(t, dir, "a.txt", "a\n")
+	runGit(t, dir, "add", ".")
+	runGit(t, dir, "commit", "-q", "-m", "base")
+
+	excludesDir := t.TempDir()
+	writeFile(t, excludesDir, "ignore", "*.log\n")
+	runGit(t, dir, "config", "--global", "core.excludesFile", filepath.Join(excludesDir, "ignore"))
 	writeFile(t, dir, "drop.log", "dropped\n")
 
 	assertParity(t, dir, "")
@@ -411,6 +434,14 @@ func setupWorkingModeChange(t *testing.T, dir string) {
 	runGit(t, dir, "commit", "-q", "-m", "base")
 
 	require.NoError(t, os.Chmod(filepath.Join(dir, "script.sh"), 0o755))
+}
+
+// setupWorkingModeChangeFileModeOff sets core.fileMode the way the git docs
+// spell it: git rewrites the existing filemode line as fileMode, and git
+// matches config key names case-insensitively, so the mode change is ignored.
+func setupWorkingModeChangeFileModeOff(t *testing.T, dir string) {
+	setupWorkingModeChange(t, dir)
+	runGit(t, dir, "config", "core.fileMode", "false")
 }
 
 func setupDetached(t *testing.T, dir string) {

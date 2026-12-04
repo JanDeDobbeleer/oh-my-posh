@@ -26,16 +26,24 @@ type Key struct {
 
 // Load parses src, cutting values at the first # or ; by default.
 func Load(src string) (*File, error) {
-	return parse(src, false)
+	return parse(src, false, false)
 }
 
 // LoadVerbatim parses src keeping values as-is, without cutting at inline
 // comment markers.
 func LoadVerbatim(src string) (*File, error) {
-	return parse(src, true)
+	return parse(src, true, false)
 }
 
-func parse(src string, verbatim bool) (*File, error) {
+// LoadGitConfig parses a git config file. Git matches section and key names
+// case-insensitively (`git config core.fileMode false` writes fileMode), but
+// not the quoted subsection, so section and key names are stored lowercased
+// with the subsection left as written.
+func LoadGitConfig(src string) (*File, error) {
+	return parse(src, false, true)
+}
+
+func parse(src string, verbatim, gitNames bool) (*File, error) {
 	file := &File{sections: make(map[string]*Section)}
 
 	src = strings.TrimPrefix(src, "\ufeff")
@@ -54,7 +62,12 @@ func parse(src string, verbatim bool) (*File, error) {
 				return nil, errors.New("unclosed section: " + line)
 			}
 
-			current = file.section(strings.TrimSpace(name[1:]))
+			name = strings.TrimSpace(name[1:])
+			if gitNames {
+				name = gitSectionName(name)
+			}
+
+			current = file.section(name)
 			continue
 		}
 
@@ -64,6 +77,10 @@ func parse(src string, verbatim bool) (*File, error) {
 		}
 
 		name := strings.TrimSpace(line[:delim])
+		if gitNames {
+			name = strings.ToLower(name)
+		}
+
 		value := parseValue(line[delim+1:], verbatim)
 
 		if _, ok := current.keys[name]; ok {
@@ -92,6 +109,15 @@ func parseValue(value string, verbatim bool) string {
 	}
 
 	return value
+}
+
+func gitSectionName(name string) string {
+	section, subsection, found := strings.Cut(name, `"`)
+	if !found {
+		return strings.ToLower(name)
+	}
+
+	return strings.ToLower(section) + `"` + subsection
 }
 
 func (f *File) section(name string) *Section {

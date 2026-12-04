@@ -206,7 +206,7 @@ func loadRepoConfig(commonGitDir string) (*ini.File, error) {
 		return nil, err
 	}
 
-	return ini.Load(string(data))
+	return ini.LoadGitConfig(string(data))
 }
 
 // checkRepoFormat rejects repository formats the engine cannot read

@@ -19,6 +19,7 @@ func TestTrunc(t *testing.T) {
 		{Case: "invalid", ShouldError: true, Template: `{{ trunc "foo" "Hello World" }}`},
 		{Case: "smaller than length", Expected: "Hello World", Template: `{{ trunc 20 "Hello World" }}`},
 		{Case: "negative", Expected: "ld", Template: `{{ trunc -2 "Hello World" }}`},
+		{Case: "negative, smaller than length", Expected: "Hello", Template: `{{ trunc -20 "Hello" }}`},
 	}
 
 	for _, tc := range cases {
@@ -57,6 +58,12 @@ func TestTruncE(t *testing.T) {
 			length:   -3,
 			input:    "hello world",
 			expected: "…ld",
+		},
+		{
+			name:     "negative length, no truncation needed",
+			length:   -20,
+			input:    "short",
+			expected: "short",
 		},
 		{
 			name:     "zero length",

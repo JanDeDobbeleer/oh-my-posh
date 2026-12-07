@@ -56,7 +56,8 @@
   back to on-demand rendering for an empty payload, and Clink's wait-mode client requires both records.
 - With transient pre-rendering disabled, publish the session snapshot before the marker-only record: the
   on-demand CLI fallback cannot access the serve daemon's in-memory template context.
-- `"streaming": <ms>` also becomes every segment's pending timeout, overriding segment `timeout`.
+- In streaming renders, a positive `"streaming": <ms>` overrides segment `timeout`; serve wait-mode keeps the
+  configured segment timeout.
 - `stream` emits the transient prompt as a `\x1e`-prefixed NUL-terminated record initially and after the final refresh,
   except zsh with a transient `right_template` and default/true `pre_render`. Non-JSON serve records are
   `<id>\x1f<payload>\0`; a wait-mode render that reaches `renderComplete` yields exactly 2, even on segment panic,

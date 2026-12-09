@@ -284,6 +284,13 @@ func (s *scanner) descend(dir, name, childRel string, patterns []gitignore.Patte
 	}
 }
 
+// isTrackableFile reports whether git lists a non-directory entry at all.
+// Named pipes, sockets, devices and irregular entries stay invisible to
+// git status, so counting them reports a clean worktree as dirty.
+func isTrackableFile(mode fs.FileMode) bool {
+	return mode.IsRegular() || mode&fs.ModeSymlink != 0
+}
+
 func (s *scanner) walk(dir, rel string, patterns []gitignore.Pattern) {
 	des, err := os.ReadDir(dir)
 	if err != nil {
@@ -329,6 +336,10 @@ func (s *scanner) walk(dir, rel string, patterns []gitignore.Pattern) {
 
 		if de.IsDir() {
 			s.walkDir(dir, name, childRel, patterns, match)
+			continue
+		}
+
+		if !isTrackableFile(de.Type()) {
 			continue
 		}
 

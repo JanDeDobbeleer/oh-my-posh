@@ -151,7 +151,14 @@ func dirHasVisibleFile(dir, rel string, patterns []gitignore.Pattern) bool {
 			continue
 		}
 
-		if !isDir || dirHasVisibleFile(filepath.Join(dir, de.Name()), childRel, patterns) {
+		if isDir {
+			if dirHasVisibleFile(filepath.Join(dir, de.Name()), childRel, patterns) {
+				return true
+			}
+			continue
+		}
+
+		if isTrackableFile(de.Type()) {
 			return true
 		}
 	}

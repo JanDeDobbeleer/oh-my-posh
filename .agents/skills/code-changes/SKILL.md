@@ -63,6 +63,7 @@ Review every diff as an external pull request, your own included:
 - Commit only when the user asks for it. Push or open a pull request only when asked; push a rewritten branch with
   `--force-with-lease`.
 - Write messages with the `conventional-commit` skill. One logical change per commit; stage files explicitly.
+- To merge a pull request with meaningful commits, use rebase merging.
 - Fold a fix to a commit that is not on the default branch into that commit: `git commit --fixup <sha>`, then
   `git rebase --autosquash`. That includes lint, test, and CI fallout. Never stack "fix" commits on top.
 - Report the outcome first: what changed and why, the verification evidence, what is left for the user, and anything

@@ -48,9 +48,6 @@ s.icon = s.options.String(BranchIcon, "\uE0A0")
 
 ### Shared options
 
-The following options are defined in `src/segments/options/map.go` and available to all
-segments without appearing in a segment-specific `const` block:
-
 | Option name | Type | Default |
 | ----------- | ---- | ------- |
 | `always_enabled` | `boolean` | `false` |

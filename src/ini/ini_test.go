@@ -58,6 +58,27 @@ func TestLoadGitConfig(t *testing.T) {
 	assert.Equal(t, "false", file.Section("core").Key("bare").String())
 }
 
+func TestLoadGitConfigNameCase(t *testing.T) {
+	cases := []struct {
+		Case     string
+		Src      string
+		Section  string
+		Key      string
+		Expected string
+	}{
+		{Case: "camel case key", Src: "[core]\n\tfileMode = false\n", Section: "core", Key: "filemode", Expected: "false"},
+		{Case: "upper case section", Src: "[Core]\n\texcludesFile = ~/.gitignore\n", Section: "core", Key: "excludesfile", Expected: "~/.gitignore"},
+		{Case: "subsection keeps its case", Src: "[Branch \"Main\"]\n\tRemote = origin\n", Section: `branch "Main"`, Key: "remote", Expected: "origin"},
+		{Case: "other subsection case", Src: "[branch \"Main\"]\n\tremote = origin\n", Section: `branch "main"`, Key: "remote", Expected: ""},
+	}
+
+	for _, tc := range cases {
+		file, err := LoadGitConfig(tc.Src)
+		assert.NoError(t, err, tc.Case)
+		assert.Equal(t, tc.Expected, file.Section(tc.Section).Key(tc.Key).String(), tc.Case)
+	}
+}
+
 func TestLoadVerbatim(t *testing.T) {
 	file, err := LoadVerbatim("[s]\nkey = value ; kept\n")
 	assert.NoError(t, err)

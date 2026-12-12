@@ -73,7 +73,7 @@ func coreExcludesFileFromFile(path string) string {
 		return ""
 	}
 
-	cfg, err := ini.Load(string(data))
+	cfg, err := ini.LoadGitConfig(string(data))
 	if err != nil {
 		return ""
 	}

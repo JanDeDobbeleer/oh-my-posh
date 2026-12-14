@@ -13,7 +13,7 @@ func trunc(length any, s string) string {
 	}
 
 	runes := []rune(s)
-	if len(runes) <= c {
+	if len(runes) <= c || c <= -len(runes) {
 		return s
 	}
 
@@ -43,7 +43,7 @@ func TruncE(length any, s string) string {
 	c -= lenTruncateSymbol
 
 	runes := []rune(s)
-	if len(runes) <= c {
+	if len(runes) <= c || c <= -len(runes) {
 		return s
 	}
 

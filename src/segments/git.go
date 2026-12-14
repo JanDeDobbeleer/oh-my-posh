@@ -832,7 +832,7 @@ func loadGitConfigFile(env runtime.Environment, dir, file string) (*ini.File, er
 		return nil, fmt.Errorf("%s not found", file)
 	}
 
-	return ini.Load(configData)
+	return ini.LoadGitConfig(configData)
 }
 
 func loadGitConfig(env runtime.Environment, dir string) (*ini.File, error) {

@@ -126,7 +126,7 @@
     "template": "\u279c "
   },
   "transient_prompt": {
-    "background": "p:t-background",
+    "background": "transparent",
     "foreground": "p:terminal-blue",
     "template": "\u279c "
   },

@@ -3,6 +3,7 @@
 package gitstatus
 
 import (
+	"context"
 	"net"
 	"os"
 	"path/filepath"
@@ -110,7 +111,7 @@ func bindSocketAt(t *testing.T, path string) {
 
 	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
 
-	listener, err := net.Listen("unix", path)
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", path)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { listener.Close() })

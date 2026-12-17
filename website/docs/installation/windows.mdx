@@ -66,6 +66,20 @@ choco install oh-my-posh
 </TabItem>
 </Tabs>
 
+:::warning
+On some Windows and App Installer versions, starting Oh My Posh can open an App Installer window when the MSIX
+package is installed, either directly or through winget.
+
+To stop it, remove the App Installer auto-update settings for the Oh My Posh package:
+
+```powershell
+$package = Get-AppxPackage -Name ohmyposh.cli
+Remove-AppxPackageAutoUpdateSettings -PackageFamilyName $package.PackageFamilyName
+```
+
+This disables App Installer automatic updates for Oh My Posh. Update it manually with the method you used to install it.
+:::
+
 <Next />
 
 ## Update

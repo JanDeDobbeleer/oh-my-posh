@@ -495,10 +495,15 @@ func (term *Terminal) Home() string {
 }
 
 func (term *Terminal) RunCommand(command string, args ...string) (string, error) {
-	return term.RunCommandWithEnv(command, nil, args...)
+	return term.runCommand(cmd.RunWithEnv, command, nil, args...)
 }
 
+// RunCommandWithEnv runs the language version probes, which need stderr when stdout is empty.
 func (term *Terminal) RunCommandWithEnv(command string, envs []string, args ...string) (string, error) {
+	return term.runCommand(cmd.RunWithStderrFallback, command, envs, args...)
+}
+
+func (term *Terminal) runCommand(run func(string, []string, ...string) (string, error), command string, envs []string, args ...string) (string, error) {
 	if term.CmdFlags != nil && term.CmdFlags.DataOnly {
 		return "", errDataOnly
 	}
@@ -508,7 +513,7 @@ func (term *Terminal) RunCommandWithEnv(command string, envs []string, args ...s
 		command = cacheCommand
 	}
 
-	output, err := cmd.RunWithEnv(command, envs, args...)
+	output, err := run(command, envs, args...)
 	if err != nil {
 		log.Error(err)
 	}

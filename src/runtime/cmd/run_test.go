@@ -42,3 +42,34 @@ func TestRunWithEnvHelperProcess(t *testing.T) {
 	fmt.Fprint(os.Stdout, os.Getenv("OMP_TEST_CHILD_ENV"))
 	os.Exit(0)
 }
+
+func TestRunStderrOnly(t *testing.T) {
+	cases := []struct {
+		run      func(string, []string, ...string) (string, error)
+		Case     string
+		Expected string
+	}{
+		{Case: "stdout only", run: RunWithEnv, Expected: ""},
+		{Case: "stderr fallback", run: RunWithStderrFallback, Expected: "Lua 5.1.5"},
+	}
+
+	for _, tc := range cases {
+		output, err := tc.run(os.Args[0], []string{"GO_WANT_HELPER_PROCESS=1"}, "-test.run=TestRunStderrOnlyHelperProcess")
+		if err != nil {
+			t.Fatalf("%s: unexpected error: %v", tc.Case, err)
+		}
+
+		if output != tc.Expected {
+			t.Fatalf("%s: output = %q, want %q", tc.Case, output, tc.Expected)
+		}
+	}
+}
+
+func TestRunStderrOnlyHelperProcess(t *testing.T) {
+	if os.Getenv("GO_WANT_HELPER_PROCESS") != "1" {
+		return
+	}
+
+	fmt.Fprintln(os.Stderr, "Lua 5.1.5")
+	os.Exit(0)
+}

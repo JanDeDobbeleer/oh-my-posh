@@ -17,6 +17,21 @@ func Run(command string, args ...string) (string, error) {
 }
 
 func RunWithEnv(command string, envs []string, args ...string) (string, error) {
+	output, _, err := run(command, envs, args...)
+	return output, err
+}
+
+// Some tools print their version on stderr and leave stdout empty (Lua 5.1, Python 2).
+func RunWithStderrFallback(command string, envs []string, args ...string) (string, error) {
+	output, errOutput, err := run(command, envs, args...)
+	if err == nil && output == "" {
+		return errOutput, nil
+	}
+
+	return output, err
+}
+
+func run(command string, envs []string, args ...string) (string, string, error) {
 	cmd := exec.CommandContext(context.Background(), command, args...)
 	if len(envs) > 0 {
 		cmd.Env = append(os.Environ(), envs...)
@@ -33,21 +48,24 @@ func RunWithEnv(command string, envs []string, args ...string) (string, error) {
 	runjobs.SetProcessGroup(cmd)
 
 	if err := cmd.Start(); err != nil {
-		return "", err
+		return "", "", err
 	}
 
 	// register the started process under the current goroutine
 	runjobs.RegisterProcess(cmd.Process.Pid)
 	defer runjobs.UnregisterProcess(cmd.Process.Pid)
 
-	if err := cmd.Wait(); err != nil {
+	err := cmd.Wait()
+	errOutput := strings.TrimSpace(errb.String())
+
+	if err != nil {
 		// Prefer stderr if available
-		output := strings.TrimSpace(errb.String())
+		output := errOutput
 		if output == "" {
 			output = strings.TrimSpace(out.String())
 		}
-		return output, err
+		return output, errOutput, err
 	}
 
-	return strings.TrimSpace(out.String()), nil
+	return strings.TrimSpace(out.String()), errOutput, nil
 }

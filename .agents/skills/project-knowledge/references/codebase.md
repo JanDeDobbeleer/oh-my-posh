@@ -44,8 +44,8 @@
   rejected for overflow. Tooltip suppression uses the accepted-output visibility snapshot instead.
 - `OMP_CACHE_DIR` must name an existing parent directory: `cache.Path` only creates its `oh-my-posh` child and
   falls back to the normal cache otherwise. Create the parent first when isolating real prompt tests.
-- Logs are buffered and print only via `oh-my-posh debug` (grep `restored segment from cache`, `setting entry`);
-  `POSH_TRACE=1` and stderr show nothing for print commands.
+- Inspect logs with `oh-my-posh debug` (grep `restored segment from cache`, `setting entry`); with `POSH_TRACE=1`,
+  look for print-command logs in the cache directory's `logs/` subdirectory, not stderr.
 - Windows: a fresh memory-mapped cache file logs a harmless `store.go:init EOF` on first read.
 
 ## Streaming and serve daemon

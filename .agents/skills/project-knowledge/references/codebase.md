@@ -17,8 +17,8 @@
   hot function, add a typed case to `markupAwareTyped` first.
 - Never bypass `formats.EscapeSequences` in `terminal.write`'s `isHyperlink` branch: bash `@P` re-interprets a
   backslash in the OSC 8 URI.
-- `src/prompt/golden_test.go` renders every shipped theme byte-exact. A golden diff after a markup change means a
-  theme relied on the old, insecure behavior: inspect it, then `go test ./prompt/... -run TestGoldenThemes -update`.
+- `src/prompt/golden_test.go` renders every shipped theme byte-exact. Inspect golden diffs after a markup
+  change, then regenerate accepted output from `src/` with `go test ./prompt/... -run TestGoldenThemes -update`.
 
 ## Terminal output sanitization
 

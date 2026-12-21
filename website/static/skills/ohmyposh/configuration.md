@@ -12,8 +12,13 @@ oh-my-posh init pwsh --config 'jandedobbeleer' | Invoke-Expression
 ```
 
 ```bash
-# Bash / Zsh
+# Bash
 eval "$(oh-my-posh init bash --config jandedobbeleer)"
+```
+
+```zsh
+# Zsh
+eval "$(oh-my-posh init zsh --config jandedobbeleer)"
 ```
 
 **By local file path:**

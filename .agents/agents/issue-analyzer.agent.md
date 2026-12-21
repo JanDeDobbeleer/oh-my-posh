@@ -106,11 +106,8 @@ prepare it like a change that will actually be reviewed, even though you will ne
    snippet, or list the finding under open questions with your reason when you disagree. Skip the
    invocation for a trivial fix (a one-line change, a constant, a typo) and say so in the report.
 
-Any Go snippet must conform to the golang skill: no `else`, early returns instead, lowercase error strings,
-the `Environment` abstraction for every OS or shell call, and `src/cache/` reused rather than a
-new cache package. Every language follows the AGENTS.md comment rule: comment only the WHY, never
-restate what the code already shows. State in the proposal which skill or checklist rule shaped
-each notable decision, so the maintainer sees the reasoning, not just the result.
+State in the proposal which skill or checklist rule shaped each notable decision, so the
+maintainer sees the reasoning, not just the result.
 
 ## Report format
 

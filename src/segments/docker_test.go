@@ -1,6 +1,7 @@
 package segments
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/jandedobbeleer/oh-my-posh/src/runtime/mock"
@@ -16,12 +17,14 @@ func TestDockerContext(t *testing.T) {
 		value string
 	}
 	cases := []struct {
-		EnvVar          envVar
-		Case            string
-		Expected        string
-		ConfigFile      string
-		ExpectedEnabled bool
-		HasFiles        bool
+		EnvVar           envVar
+		Case             string
+		Expected         string
+		ConfigFile       string
+		DockerConfig     string
+		DockerConfigFile string
+		ExpectedEnabled  bool
+		HasFiles         bool
 	}{
 		{Case: "DOCKER_MACHINE_NAME", Expected: "alpine", ExpectedEnabled: true, EnvVar: envVar{name: "DOCKER_MACHINE_NAME", value: "alpine"}},
 		{Case: "DOCKER_HOST", Expected: "alpine 2", ExpectedEnabled: true, EnvVar: envVar{name: "DOCKER_HOST", value: "alpine 2"}},
@@ -31,6 +34,31 @@ func TestDockerContext(t *testing.T) {
 		{Case: "config file", Expected: "alpine", ExpectedEnabled: true, HasFiles: true, ConfigFile: `{"currentContext": "alpine"}`},
 		{Case: "config file - default", ExpectedEnabled: false, HasFiles: true, ConfigFile: `{"currentContext": "default"}`},
 		{Case: "config file - broken", ExpectedEnabled: false, HasFiles: true, ConfigFile: `{`},
+		{
+			Case:             "DOCKER_CONFIG overrides home config",
+			Expected:         "custom",
+			ExpectedEnabled:  true,
+			HasFiles:         true,
+			ConfigFile:       `{"currentContext": "home"}`,
+			DockerConfig:     "custom-docker",
+			DockerConfigFile: `{"currentContext": "custom"}`,
+		},
+		{
+			Case:             "DOCKER_CONFIG default does not fall back to home config",
+			ExpectedEnabled:  false,
+			HasFiles:         true,
+			ConfigFile:       `{"currentContext": "home"}`,
+			DockerConfig:     "custom-docker",
+			DockerConfigFile: `{"currentContext": "default"}`,
+		},
+		{
+			Case:             "DOCKER_CONFIG missing file does not fall back to home config",
+			ExpectedEnabled:  false,
+			HasFiles:         true,
+			ConfigFile:       `{"currentContext": "home"}`,
+			DockerConfig:     "custom-docker",
+			DockerConfigFile: "",
+		},
 	}
 
 	for _, tc := range cases {
@@ -47,10 +75,14 @@ func TestDockerContext(t *testing.T) {
 		}
 
 		env.On("Home").Return("")
-		env.On("Getenv", "DOCKER_CONFIG").Return("")
-		for _, f := range docker.configFiles() {
-			env.On("HasFiles", f).Return(tc.HasFiles)
-			env.On("FileContent", f).Return(tc.ConfigFile)
+		env.On("Getenv", "DOCKER_CONFIG").Return(tc.DockerConfig)
+		homeConfig := filepath.Join("", ".docker/config.json")
+		env.On("HasFiles", homeConfig).Return(tc.HasFiles)
+		env.On("FileContent", homeConfig).Return(tc.ConfigFile)
+		if tc.DockerConfig != "" {
+			customConfig := filepath.Join(tc.DockerConfig, "config.json")
+			env.On("HasFiles", customConfig).Return(tc.DockerConfigFile != "")
+			env.On("FileContent", customConfig).Return(tc.DockerConfigFile)
 		}
 
 		assert.Equal(t, tc.ExpectedEnabled, docker.Enabled(), tc.Case)

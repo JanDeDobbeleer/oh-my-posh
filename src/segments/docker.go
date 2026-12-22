@@ -47,16 +47,11 @@ func (d *Docker) envVars() []string {
 }
 
 func (d *Docker) configFiles() []string {
-	files := []string{
-		filepath.Join(d.env.Home(), ".docker/config.json"),
+	if dockerConfig := d.env.Getenv("DOCKER_CONFIG"); len(dockerConfig) > 0 {
+		return []string{filepath.Join(dockerConfig, "config.json")}
 	}
 
-	dockerConfig := d.env.Getenv("DOCKER_CONFIG")
-	if len(dockerConfig) > 0 {
-		files = append(files, filepath.Join(dockerConfig, "config.json"))
-	}
-
-	return files
+	return []string{filepath.Join(d.env.Home(), ".docker/config.json")}
 }
 
 func (d *Docker) extensions() []string {
@@ -156,7 +151,7 @@ func (d *Docker) fetchContext() bool {
 		}
 	}
 
-	// Check if there is a file named `$HOME/.docker/config.json` or `$DOCKER_CONFIG/config.json`
+	// Check `$DOCKER_CONFIG/config.json` when DOCKER_CONFIG is set, otherwise `$HOME/.docker/config.json`.
 	// Return the current context if it is not empty and not `default`
 	for _, f := range d.configFiles() {
 		data := d.env.FileContent(f)

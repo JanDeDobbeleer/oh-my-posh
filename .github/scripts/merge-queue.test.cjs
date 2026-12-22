@@ -24,7 +24,7 @@ function pull(number, options = {}) {
 function fixture(prs = [pull(1), pull(2)]) {
   const state = {
     prs: copy(prs), main: 'main-sha', next: null, mutations: [], inspected: [],
-    green: {}, previous: [], messages: [], strict: true, preflightCalls: [],
+    green: {}, previous: [], messages: [], strict: false, requireGate: true, preflightCalls: [],
     reviews: Object.fromEntries(prs.map(pr => [pr.number, [{
       user: { id: 1, login: 'maintainer', type: 'User' }, state: 'APPROVED', commit_id: pr.head.sha,
     }]])),
@@ -105,7 +105,7 @@ function fixture(prs = [pull(1), pull(2)]) {
     parameters: {
       strict_required_status_checks_policy: state.strict,
       required_status_checks: [
-        { context: 'CI success', integration_id: 15368 },
+        ...(state.requireGate ? [{ context: 'CI success', integration_id: 15368 }] : []),
         { context: 'lint', integration_id: 15368 },
       ],
     },
@@ -208,28 +208,24 @@ test('mergeability failures are collected for every selected PR', async () => {
   assert.deepEqual(state.mutations, []);
 });
 
-test('all selected PRs need a current approval from an authorized human maintainer', async () => {
+test('only PRs with a current approval from an authorized human maintainer are selected', async () => {
   const { state, run } = fixture([pull(1), pull(2), pull(3), pull(4), pull(5)]);
   state.reviews[1] = [];
   state.reviews[2][0].commit_id = 'older-head';
   state.reviews[3][0].user = { id: 1, login: 'contributor', type: 'User' };
   state.reviews[4][0].user = { id: 1, login: 'maintainer', type: 'Bot' };
-  await assert.rejects(run, error => {
-    for (const number of [1, 2, 3, 4]) {
-      assert.match(error.message, new RegExp(`#${number}: a maintainer must approve the current head`));
-    }
-    return true;
-  });
-  assert.ok(state.inspected.includes('head-5'));
-  assert.deepEqual(state.mutations, []);
+  await run();
+  assert.deepEqual(state.preflightCalls[0].prs.map(pr => pr.number), [5]);
+  assert.deepEqual(state.mutations.filter(operation => operation.startsWith('merge:')), ['merge:5']);
 });
 
 test('only the latest substantive review from each maintainer counts', async () => {
   for (const reviewState of ['CHANGES_REQUESTED', 'DISMISSED']) {
     const { state, run } = fixture([pull(1)]);
     state.reviews[1].push({ ...state.reviews[1][0], state: reviewState });
-    await assert.rejects(run, /a maintainer must approve the current head/);
+    await run();
     assert.deepEqual(state.mutations, []);
+    assert.match(state.messages.at(-1), /No approved merge-ready PRs/);
   }
 });
 
@@ -377,17 +373,24 @@ test('existing source auto-merge is disabled before retargeting', async () => {
   assert.ok(state.mutations.indexOf('disable-auto:PR_1') < state.mutations.indexOf('retarget:1'));
 });
 
-test('at most ten eligible PRs are frozen per batch', async () => {
+test('all eligible PRs are staged in creation order', async () => {
   const { state, run } = fixture(Array.from({ length: 12 }, (_, index) => pull(index + 1)).toReversed());
   await run();
-  assert.deepEqual(state.preflightCalls[0].prs.map(pr => pr.number), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  assert.equal(state.prs.find(pr => pr.number === 11).base.ref, 'main');
+  assert.deepEqual(state.preflightCalls[0].prs.map(pr => pr.number),
+    Array.from({ length: 12 }, (_, index) => index + 1));
+  assert.equal(state.mutations.filter(operation => operation.startsWith('merge:')).length, 12);
 });
 
-test('main must require the gate and up-to-date branches before the queue can mutate anything', async () => {
+test('the queue accepts PRs behind main when strict checks are disabled', async () => {
+  const { state, run } = fixture([pull(1, { mergeable_state: 'behind' })]);
+  await run();
+  assert.ok(state.mutations.includes('merge:1'));
+});
+
+test('main must require the CI gate before the queue can mutate anything', async () => {
   const { state, run } = fixture();
-  state.strict = false;
-  await assert.rejects(run, /require CI success and up-to-date branches/);
+  state.requireGate = false;
+  await assert.rejects(run, /require CI success on main/);
   assert.deepEqual(state.mutations, []);
 });
 

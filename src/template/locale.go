@@ -99,6 +99,27 @@ func localeShortTime(date any) Markup {
 	return dateInZone(layout, date, "Local")
 }
 
+func writeWindowsQuotedLiteral(pattern string, start int, out *strings.Builder) int {
+	i := start + 1
+	for i < len(pattern) {
+		if pattern[i] != '\'' {
+			out.WriteByte(pattern[i])
+			i++
+			continue
+		}
+
+		if i+1 < len(pattern) && pattern[i+1] == '\'' {
+			out.WriteByte('\'')
+			i += 2
+			continue
+		}
+
+		return i + 1
+	}
+
+	return i
+}
+
 // windowsPatternToGoLayout converts a Windows date/time format string
 // (as stored in HKCU\Control Panel\International) to a Go time layout string.
 //
@@ -141,6 +162,11 @@ func windowsPatternToGoLayout(pattern string) string {
 	var out strings.Builder
 	i := 0
 	for i < len(pattern) {
+		if pattern[i] == '\'' {
+			i = writeWindowsQuotedLiteral(pattern, i, &out)
+			continue
+		}
+
 		matched := false
 		for _, r := range replacements {
 			if strings.HasPrefix(pattern[i:], r.from) {

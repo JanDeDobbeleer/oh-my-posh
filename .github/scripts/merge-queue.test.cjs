@@ -24,7 +24,7 @@ function pull(number, options = {}) {
 function fixture(prs = [pull(1), pull(2)]) {
   const state = {
     prs: copy(prs), main: 'main-sha', next: null, mutations: [], inspected: [],
-    green: {}, previous: [], messages: [], strict: false, requireGate: true, preflightCalls: [],
+    green: {}, previous: [], messages: [], strict: false, requireGate: true, preflightCalls: [], mergeBases: [],
     reviews: Object.fromEntries(prs.map(pr => [pr.number, [{
       user: { id: 1, login: 'maintainer', type: 'User' }, state: 'APPROVED', commit_id: pr.head.sha,
     }]])),
@@ -56,25 +56,22 @@ function fixture(prs = [pull(1), pull(2)]) {
     }
     return { data: copy(pr) };
   });
-  register('pulls', 'merge', async options => {
-    const pr = find(options.pull_number);
+  const finishMerge = number => {
+    const pr = find(number);
     assert.equal(pr.base.ref, 'next');
-    assert.equal(options.sha, pr.head.sha);
-    assert.equal(options.merge_method, 'rebase');
+    state.mergeBases.push({ number, base: state.next });
     state.mutations.push(`merge:${pr.number}`);
-    if (state.rejectMerge === pr.number) {
-      return { data: { merged: false, message: 'Not mergeable' } };
-    }
     pr.state = 'closed';
     pr.merged_at = '2026-01-31T00:00:00Z';
     state.next = `staged-${pr.number}`;
-    return { data: { merged: true, sha: state.next } };
-  });
+    pr.merge_commit_sha = state.next;
+    pr.auto_merge = null;
+  };
   register('pulls', 'create', async options => {
     assert.equal(options.head, 'next');
     assert.equal(options.base, 'main');
     assert.ok(!options.draft);
-    assert.ok(state.preflightCalls[0].prs.every(pr => find(pr.number).merged_at),
+    assert.ok(state.preflightCalls.at(-1).prs.every(pr => find(pr.number).merged_at),
       'every selected PR is staged before the promotion PR is created');
     state.mutations.push('create-batch');
     const pr = pull(100, {
@@ -138,14 +135,29 @@ function fixture(prs = [pull(1), pull(2)]) {
       }
       if (query.includes('disablePullRequestAutoMerge')) {
         state.mutations.push(`disable-auto:${variables.id}`);
+        const pr = state.prs.find(item => item.node_id === variables.id);
+        pr.auto_merge = null;
         return;
       }
       const pr = state.prs.find(item => item.node_id === variables.id);
       assert.ok(pr);
       assert.match(query, /mergeMethod: REBASE/);
       assert.match(query, /expectedHeadOid: \$head/);
+      if (pr.base.ref === 'next') {
+        assert.equal(variables.head, pr.head.sha);
+        assert.equal(pr.base.ref, 'next');
+        if (state.rejectMerge === pr.number) {
+          throw new Error(`#${pr.number} auto-merge rejected`);
+        }
+        state.mutations.push(`enable-auto:${pr.number}`);
+        pr.auto_merge = { merge_method: 'rebase' };
+        if (!state.deferMerge) {
+          finishMerge(pr.number);
+        }
+        return;
+      }
       assert.equal(variables.head, state.next);
-      assert.ok(state.preflightCalls[0].prs.every(pr => find(pr.number).merged_at),
+      assert.ok(state.preflightCalls.at(-1).prs.every(pr => find(pr.number).merged_at),
         'auto-merge is never enabled for a partial batch');
       state.mutations.push('enable-auto');
     },
@@ -156,10 +168,10 @@ function fixture(prs = [pull(1), pull(2)]) {
     core: { info: message => state.messages.push(message) },
     preflight: async options => {
       assert.equal(state.mutations.length, 0, 'preflight precedes every remote mutation');
-      state.preflightCalls.push(copy({ main: options.main, prs: options.prs }));
+      state.preflightCalls.push(copy({ main: options.main, staging: options.staging, prs: options.prs }));
     },
   };
-  return { state, args, run: () => runQueue(args) };
+  return { state, args, finishMerge, run: () => runQueue(args) };
 }
 
 test('stages the whole batch in creation order and enables rebase auto-merge only after completion', async () => {
@@ -196,12 +208,12 @@ for (const conclusion of ['failure', 'cancelled', 'skipped', null]) {
 test('mergeability failures are collected for every selected PR', async () => {
   const { state, run } = fixture([
     pull(1, { mergeable: false, mergeable_state: 'dirty' }),
-    pull(2, { mergeable: null, mergeable_state: 'unknown' }),
+    pull(2, { mergeable: false, mergeable_state: 'dirty' }),
     pull(3),
   ]);
   await assert.rejects(run, error => {
     assert.match(error.message, /#1:.*dirty/);
-    assert.match(error.message, /#2:.*unknown/);
+    assert.match(error.message, /#2:.*dirty/);
     return true;
   });
   assert.deepEqual(state.inspected, ['head-1', 'head-2', 'head-3']);
@@ -311,18 +323,31 @@ for (const changed of ['main', 'head', 'label', 'checks']) {
   });
 }
 
-test('a failed staging merge creates no promotion PR and blocks another batch until recovery', async () => {
+test('a failed staging merge can resume without losing staged changes or abandoning retargeted PRs', async () => {
   const { state, run } = fixture();
   state.rejectMerge = 2;
-  await assert.rejects(run, /#2 was not merged/);
+  await assert.rejects(run, /#2 auto-merge rejected/);
   assert.ok(!state.prs.some(pr => pr.head.ref === 'next'));
   assert.equal(state.next, 'staged-1');
   assert.equal(state.prs.find(pr => pr.number === 2).base.ref, 'next');
   assert.ok(!state.mutations.includes('enable-auto'));
   state.mutations = [];
   state.prs.push(pull(3));
-  await assert.rejects(run, /next already has open PRs/);
-  assert.deepEqual(state.mutations, []);
+  state.reviews[3] = copy(state.reviews[2]);
+  state.reviews[3][0].commit_id = 'head-3';
+  state.rejectMerge = null;
+  await run();
+  assert.equal(state.preflightCalls.at(-1).staging, 'staged-1');
+  assert.deepEqual(state.preflightCalls.at(-1).prs.map(pr => pr.number), [2, 3]);
+  assert.deepEqual(state.mergeBases, [
+    { number: 1, base: 'main-sha' },
+    { number: 2, base: 'staged-1' },
+    { number: 3, base: 'staged-2' },
+  ]);
+  assert.ok(!state.mutations.includes('reset-next'));
+  assert.ok(!state.mutations.includes('retarget:2'));
+  assert.ok(state.mutations.includes('enable-auto'));
+  assert.match(state.prs.find(pr => pr.number === 100).body, /includes changes already staged on next/);
 });
 
 test('an active promotion freezes next and defers new labeled PRs', async () => {
@@ -343,17 +368,22 @@ test('a fork branch named next is not mistaken for the staging branch', async ()
   assert.ok(state.mutations.includes('merge:1'));
 });
 
-test('unpromoted next changes cannot be reset', async () => {
+test('unpromoted next changes are preserved when adding a new batch', async () => {
   const { state, run } = fixture();
   state.next = 'unpromoted';
-  await assert.rejects(run, /unpromoted changes/);
-  assert.deepEqual(state.mutations, []);
+  await run();
+  assert.equal(state.preflightCalls[0].staging, 'unpromoted');
+  assert.equal(state.mergeBases[0].base, 'unpromoted');
+  assert.ok(!state.mutations.includes('reset-next'));
 });
 
-test('open PRs targeting next require recovery rather than silently abandoning them', async () => {
-  const { state, run } = fixture([pull(1), pull(2, { base: { ref: 'next' } })]);
-  await assert.rejects(run, /next already has open PRs/);
-  assert.deepEqual(state.mutations, []);
+test('eligible PRs targeting next are processed even when none target main', async () => {
+  const { state, run } = fixture([pull(1, { base: { ref: 'next' } })]);
+  state.next = state.main;
+  await run();
+  assert.ok(state.mutations.includes('merge:1'));
+  assert.ok(!state.mutations.includes('retarget:1'));
+  assert.ok(state.mutations.includes('enable-auto'));
 });
 
 test('a previously promoted next head is reset using compare-and-swap before the next batch', async () => {
@@ -371,6 +401,64 @@ test('existing source auto-merge is disabled before retargeting', async () => {
   const { state, run } = fixture([pull(1, { auto_merge: { merge_method: 'rebase' } })]);
   await run();
   assert.ok(state.mutations.indexOf('disable-auto:PR_1') < state.mutations.indexOf('retarget:1'));
+});
+
+test('auto-merge waits for each PR before enabling the next one', async () => {
+  const { state, args, finishMerge, run } = fixture([pull(2), pull(1)]);
+  state.deferMerge = true;
+  const completed = [];
+  args.wait = async () => {
+    const pending = state.prs.filter(pr => pr.state === 'open' && pr.auto_merge);
+    assert.equal(pending.length, 1);
+    const pr = pending[0];
+    assert.equal(pr.number, completed.length + 1);
+    finishMerge(pr.number);
+    completed.push(pr.number);
+  };
+  await run();
+  assert.deepEqual(completed, [1, 2]);
+  assert.ok(state.mutations.includes('enable-auto'));
+});
+
+test('closing a PR or disabling auto-merge while waiting stops the batch', async () => {
+  for (const change of ['closed', 'disabled']) {
+    const { state, args, run } = fixture();
+    state.deferMerge = true;
+    args.wait = async () => {
+      if (change === 'closed') {
+        state.prs[0].state = 'closed';
+        return;
+      }
+      state.prs[0].auto_merge = null;
+    };
+    await assert.rejects(run, /was closed or its auto-merge was disabled/);
+    assert.ok(!state.mutations.includes('enable-auto:2'));
+    assert.ok(!state.mutations.includes('create-batch'));
+  }
+});
+
+test('a head or base change while waiting disables auto-merge and stops the batch', async () => {
+  for (const change of ['head', 'base']) {
+    const { state, args, run } = fixture();
+    state.deferMerge = true;
+    args.wait = async () => {
+      if (change === 'head') {
+        state.prs[0].head.sha = 'new-head';
+        return;
+      }
+      state.prs[0].base.ref = 'main';
+    };
+    await assert.rejects(run, /changed while awaiting auto-merge/);
+    assert.equal(state.prs[0].auto_merge, null);
+    assert.ok(!state.mutations.includes('enable-auto:2'));
+    assert.ok(!state.mutations.includes('create-batch'));
+  }
+});
+
+test('unknown mergeability is left to GitHub auto-merge after local preflight', async () => {
+  const { state, run } = fixture([pull(1, { mergeable: null, mergeable_state: 'unknown' })]);
+  await run();
+  assert.ok(state.mutations.includes('merge:1'));
 });
 
 test('all eligible PRs are staged in creation order', async () => {
@@ -401,8 +489,9 @@ test('failed merge-commit checks override successful head checks', async () => {
   assert.deepEqual(state.mutations, []);
 });
 
-for (const conflict of [false, true]) {
-  test(`local preflight ${conflict ? 'rejects conflicting' : 'accepts compatible'} PRs without changing remote refs`, async t => {
+for (const [conflict, resumed] of [[false, false], [true, false], [false, true], [true, true]]) {
+  const startingPoint = resumed ? 'existing next' : 'main';
+  test(`local preflight from ${startingPoint} ${conflict ? 'rejects conflicting' : 'accepts compatible'} PRs`, async t => {
     const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'omp-queue-test-'));
     t.after(() => fs.rm(directory, { recursive: true, force: true }));
     const git = async (...args) => (await execute('git', args, { cwd: directory })).stdout.trim();
@@ -425,8 +514,13 @@ for (const conflict of [false, true]) {
       await git('update-ref', `refs/pull/${number}/head`, sha);
       prs.push({ number, head: { sha } });
     }
+    let staging = main;
+    if (resumed) {
+      staging = prs.shift().head.sha;
+      await git('update-ref', 'refs/heads/next', staging);
+    }
     const before = await git('show-ref');
-    const result = () => validateRebases({ url: directory, main, prs });
+    const result = () => validateRebases({ url: directory, main, staging, prs });
     if (conflict) {
       await assert.rejects(result, /#2 cannot rebase onto the preceding PRs/);
     }

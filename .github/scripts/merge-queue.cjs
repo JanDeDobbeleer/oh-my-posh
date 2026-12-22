@@ -9,7 +9,7 @@ const label = 'merge-ready';
 const marker = '<!-- staging-merge-queue -->';
 const trustedAuthorId = 2492783;
 
-async function validateRebases({ url, main, prs, token }) {
+async function validateRebases({ url, main, staging = main, prs, token }) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'omp-merge-queue-'));
   const env = {
     ...process.env,
@@ -38,7 +38,13 @@ async function validateRebases({ url, main, prs, token }) {
     if (await git('rev-parse', 'FETCH_HEAD') !== main) {
       throw new Error('main changed during preflight; rerun the queue.');
     }
-    await git('checkout', '--quiet', '-b', 'staging', main);
+    if (staging !== main) {
+      await git('fetch', '--quiet', '--no-tags', url, 'refs/heads/next');
+      if (await git('rev-parse', 'FETCH_HEAD') !== staging) {
+        throw new Error('next changed during preflight; rerun the queue.');
+      }
+    }
+    await git('checkout', '--quiet', '-b', 'staging', staging);
 
     for (const pr of prs) {
       await git('fetch', '--quiet', '--no-tags', url, `refs/pull/${pr.number}/head`);
@@ -117,10 +123,21 @@ async function hasApprovedHead(github, repo, pr) {
   return false;
 }
 
-async function runQueue({ github, context, core, preflight = validateRebases }) {
+async function runQueue({
+  github, context, core, preflight = validateRebases,
+  wait = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds)),
+}) {
   const repo = context.repo;
   const list = options => github.paginate(github.rest.pulls.list, { ...repo, per_page: 100, ...options });
   const get = async number => (await github.rest.pulls.get({ ...repo, pull_number: number })).data;
+  const enableAutoMerge = (pr, head) => github.graphql(`mutation($id: ID!, $head: GitObjectID!) {
+    enablePullRequestAutoMerge(input: {pullRequestId: $id, expectedHeadOid: $head, mergeMethod: REBASE}) {
+      clientMutationId
+    }
+  }`, { id: pr.node_id, head });
+  const disableAutoMerge = pr => github.graphql(`mutation($id: ID!) {
+    disablePullRequestAutoMerge(input: {pullRequestId: $id}) { clientMutationId }
+  }`, { id: pr.node_id });
   const ref = async branch => {
     try {
       return (await github.rest.git.getRef({ ...repo, ref: `heads/${branch}` })).data.object.sha;
@@ -138,7 +155,8 @@ async function runQueue({ github, context, core, preflight = validateRebases }) 
     core.info(`Batch #${active.number} is ${active.draft ? 'paused as a draft' : 'awaiting CI/merge'}; next is frozen.`);
     return;
   }
-  const selected = open
+  const waiting = await list({ state: 'open', base: 'next' });
+  const selected = [...open, ...waiting]
     .filter(pr => !pr.draft && pr.labels.some(item => item.name === label))
     .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.number - b.number);
   if (!selected.length) {
@@ -158,13 +176,9 @@ async function runQueue({ github, context, core, preflight = validateRebases }) 
   if (repository.default_branch !== 'main' || !repository.allow_auto_merge) {
     throw new Error('The queue requires main as the default branch and repository auto-merge enabled.');
   }
-  const waiting = await list({ state: 'open', base: 'next' });
-  if (waiting.length) {
-    throw new Error('next already has open PRs; recover the previous batch before staging another.');
-  }
-
   const main = await ref('main');
   const next = await ref('next');
+  let staging = main;
   if (next && next !== main) {
     const { data: comparison } = await github.rest.repos.compareCommitsWithBasehead({
       ...repo, basehead: `${main}...${next}`,
@@ -174,9 +188,12 @@ async function runQueue({ github, context, core, preflight = validateRebases }) 
         state: 'closed', base: 'main', head: `${repo.owner}:next`, sort: 'updated', direction: 'desc',
       });
       if (!previous.some(pr => pr.merged_at && pr.head.sha === next && pr.body?.includes(marker))) {
-        throw new Error('next contains unpromoted changes; recover them before starting another batch.');
+        staging = next;
       }
     }
+  }
+  if (staging !== main) {
+    core.info('Continuing the existing next branch without resetting its staged changes.');
   }
 
   const failures = [];
@@ -184,7 +201,7 @@ async function runQueue({ github, context, core, preflight = validateRebases }) 
   for (const candidate of selected) {
     try {
       const pr = await get(candidate.number);
-      if (pr.state !== 'open' || pr.draft || pr.base.ref !== 'main' ||
+      if (pr.state !== 'open' || pr.draft || pr.base.ref !== candidate.base.ref ||
           pr.head.sha !== candidate.head.sha || !pr.labels.some(item => item.name === label)) {
         throw new Error('the PR changed or is no longer eligible');
       }
@@ -196,7 +213,7 @@ async function runQueue({ github, context, core, preflight = validateRebases }) 
       if (missing.length) {
         throw new Error(`required checks are not green: ${missing.join(', ')}`);
       }
-      if (!pr.mergeable || !['clean', 'unstable', 'behind'].includes(pr.mergeable_state)) {
+      if (pr.mergeable === false) {
         throw new Error(`the PR is not ready to merge (${pr.mergeable_state}); its owner must fix it`);
       }
       prs.push(pr);
@@ -214,12 +231,12 @@ async function runQueue({ github, context, core, preflight = validateRebases }) 
 
   await preflight({
     url: `${context.serverUrl}/${repo.owner}/${repo.repo}.git`,
-    main, prs, token: process.env.STAGING_TOKEN,
+    main, staging, prs, token: process.env.STAGING_TOKEN,
   });
   const template = await fs.readFile('.github/PULL_REQUEST_TEMPLATE.md', 'utf8');
   for (const pr of prs) {
     const live = await get(pr.number);
-    if (live.state !== 'open' || live.draft || live.head.sha !== pr.head.sha || live.base.ref !== 'main' ||
+    if (live.state !== 'open' || live.draft || live.head.sha !== pr.head.sha || live.base.ref !== pr.base.ref ||
         !live.labels.some(item => item.name === label)) {
       throw new Error(`#${pr.number} changed after preflight; nothing was staged.`);
     }
@@ -238,7 +255,7 @@ async function runQueue({ github, context, core, preflight = validateRebases }) 
   if (!next) {
     await github.rest.git.createRef({ ...repo, ref: 'refs/heads/next', sha: main });
   }
-  if (next && next !== main) {
+  if (next && next !== staging) {
     await github.graphql(`mutation($repository: ID!, $before: GitObjectID!, $after: GitObjectID!) {
       updateRefs(input: {repositoryId: $repository, refUpdates: [{
         name: "refs/heads/next", beforeOid: $before, afterOid: $after, force: true
@@ -246,13 +263,13 @@ async function runQueue({ github, context, core, preflight = validateRebases }) 
     }`, { repository: repository.node_id, before: next, after: main });
   }
 
-  let head = main;
+  let head = staging;
   for (const pr of prs) {
     if (await ref('main') !== main || await ref('next') !== head) {
       throw new Error('main or next changed during staging; the batch needs maintainer recovery.');
     }
     const live = await get(pr.number);
-    if (live.state !== 'open' || live.draft || live.head.sha !== pr.head.sha || live.base.ref !== 'main' ||
+    if (live.state !== 'open' || live.draft || live.head.sha !== pr.head.sha || live.base.ref !== pr.base.ref ||
         !live.labels.some(item => item.name === label)) {
       throw new Error(`#${pr.number} changed during staging; the batch needs maintainer recovery.`);
     }
@@ -264,29 +281,31 @@ async function runQueue({ github, context, core, preflight = validateRebases }) 
       throw new Error(`#${pr.number} lost green checks during staging; the batch needs maintainer recovery.`);
     }
     if (live.auto_merge) {
-      await github.graphql(`mutation($id: ID!) {
-        disablePullRequestAutoMerge(input: {pullRequestId: $id}) { clientMutationId }
-      }`, { id: live.node_id });
+      await disableAutoMerge(live);
     }
-    await github.rest.pulls.update({ ...repo, pull_number: pr.number, base: 'next' });
+    if (live.base.ref !== 'next') {
+      await github.rest.pulls.update({ ...repo, pull_number: pr.number, base: 'next' });
+    }
+    await enableAutoMerge(pr, pr.head.sha);
+    core.info(`Waiting for GitHub to rebase auto-merge #${pr.number} into next.`);
     let target;
-    for (let attempt = 0; attempt < 10; attempt++) {
+    while (true) {
       target = await get(pr.number);
-      if (target.mergeable !== null) {
+      if (target.base.ref !== 'next' || target.head.sha !== pr.head.sha) {
+        if (target.auto_merge && !target.merged_at) {
+          await disableAutoMerge(target);
+        }
+        throw new Error(`#${pr.number} changed while awaiting auto-merge; rerun the queue.`);
+      }
+      if (target.merged_at) {
         break;
       }
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      if (target.state !== 'open' || !target.auto_merge) {
+        throw new Error(`#${pr.number} was closed or its auto-merge was disabled; rerun the queue.`);
+      }
+      await wait(10000);
     }
-    if (target.base.ref !== 'next' || target.head.sha !== pr.head.sha || !target.mergeable) {
-      throw new Error(`#${pr.number} cannot merge into next; the batch needs maintainer recovery.`);
-    }
-    const { data: merged } = await github.rest.pulls.merge({
-      ...repo, pull_number: pr.number, sha: pr.head.sha, merge_method: 'rebase',
-    });
-    if (!merged.merged) {
-      throw new Error(`#${pr.number} was not merged: ${merged.message}`);
-    }
-    head = merged.sha;
+    head = target.merge_commit_sha;
     if (await ref('next') !== head) {
       throw new Error('next changed after a staging merge; the batch needs maintainer recovery.');
     }
@@ -299,13 +318,10 @@ async function runQueue({ github, context, core, preflight = validateRebases }) 
     ...repo, head: 'next', base: 'main', title: 'chore: promote staging batch',
     body: `${template}\n\n${marker}\n\n` +
       'Rebase-merge this staging batch only after all required checks pass.\n\n' +
+      (staging !== main ? 'This batch also includes changes already staged on next.\n\n' : '') +
       prs.map(pr => `- #${pr.number} (\`${pr.head.sha}\`)`).join('\n') + '\n',
   });
-  await github.graphql(`mutation($id: ID!, $head: GitObjectID!) {
-    enablePullRequestAutoMerge(input: {pullRequestId: $id, expectedHeadOid: $head, mergeMethod: REBASE}) {
-      clientMutationId
-    }
-  }`, { id: batch.node_id, head });
+  await enableAutoMerge(batch, head);
   core.info(`Staged ${prs.length} PRs in #${batch.number}; rebase auto-merge is enabled.`);
 }
 

@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-action.json
+name: "Check code changes"
+description: "Determine whether a pull request needs Go validation"
+outputs:
+  success:
+    description: "Whether change detection completed successfully"
+    value: ${{ steps.changes.outcome == 'success' }}
+  required:
+    description: "Whether Go validation is required"
+    value: ${{ steps.changes.outputs.required }}
+runs:
+  using: "composite"
+  steps:
+    - id: changes
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+      with:
+        script: |
+          const { owner, repo } = context.repo;
+          const pull_number = context.payload.pull_request.number;
+          const files = await github.paginate(github.rest.pulls.listFiles, {
+            owner, repo, pull_number, per_page: 100,
+          });
+          const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number });
+
+          if (pr.head.sha !== context.payload.pull_request.head.sha ||
+              pr.base.sha !== context.payload.pull_request.base.sha ||
+              files.length < pr.changed_files) {
+            core.warning('The PR changed during detection or its file list is incomplete; running Go validation.');
+            core.setOutput('required', 'true');
+            return;
+          }
+
+          const ignored = /^(?:README\.md|CONTRIBUTING\.md|COPYING|website\/.*|\.github\/[^/]*\.md|\.github\/FUNDING\.yml)$/;
+          const required = files.some(file =>
+            [file.filename, file.previous_filename].filter(Boolean).some(path => !ignored.test(path)));
+
+          core.info(required ? 'Running Go validation.' : 'Only ignored paths changed; skipping Go validation.');
+          core.setOutput('required', String(required));

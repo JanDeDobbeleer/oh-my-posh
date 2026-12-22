@@ -1,0 +1,32 @@
+name: Staging merge queue
+
+# Selected PRs need a current maintainer approval, except those authored by JanDeDobbeleer.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: staging-merge-queue
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+    - name: Checkout trusted queue logic
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        ref: main
+        persist-credentials: false
+    - name: Stage and open batch
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+      env:
+        STAGING_TOKEN: ${{ secrets.GH_PAT }}
+      with:
+        github-token: ${{ secrets.GH_PAT }}
+        script: |
+          const { runQueue } = require('./.github/scripts/merge-queue.cjs');
+          await runQueue({ github, context, core });

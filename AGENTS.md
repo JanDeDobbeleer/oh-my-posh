@@ -63,12 +63,6 @@ Docs pages have no H1, because the front-matter `title` renders as the heading; 
 template-property types. Wrap lines at 120 characters. Use the `segment-create` skill for a new segment and
 `segment-docs` for its documentation.
 
-## Project knowledge
-
-Before touching shell scripts, terminal or pty behavior, WSL-based testing, engine internals, or release and CI work,
-read the matching file in the `project-knowledge` skill. When a session uncovers a verified, actionable gotcha, append
-it to that file and commit it with the related change.
-
 ## Pull request reviews
 
 Validate every comment against the code. Fold each fix into the commit that introduced the code with a fixup and

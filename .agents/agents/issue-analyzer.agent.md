@@ -70,13 +70,7 @@ Search for the symbols, function names, struct definitions, and call sites menti
 issue, instead of reading whole directories to find them. Trace the data flow and pin down the
 exact files and line numbers before opening anything for detailed reading.
 
-Before investigating an area with known history (shell integration, terminal or pty behavior, WSL
-test harnesses, caching, segments, streaming, the serve daemon), read the matching topic file from
-the `project-knowledge` skill. It records verified gotchas so you do not repeat a known dead end.
-
-### Step 4: Investigate like the code-changes triage path
-
-Follow step 1 of the `code-changes` skill for the deep investigation:
+### Step 4: Investigate
 
 1. Reproduce the reported behavior. When reproduction needs an environment you lack (OS, shell,
    font, hardware), say so and reason from the code instead, flagged as such.

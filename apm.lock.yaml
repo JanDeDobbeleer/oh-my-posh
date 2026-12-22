@@ -20,24 +20,6 @@ dependencies:
   content_hash: sha256:1af3715a8d349bd74b05db0ab55d657039fdd39da98755f3025bfb7a2599e7b3
 - repo_url: jandedobbeleer/agentic
   materialization_repo_url: JanDeDobbeleer/agentic
-  name: code-changes
-  host: github.com
-  resolved_commit: bc0f9878493abe9d2e6301d74147a2b542d2a8a5
-  version: unknown
-  virtual_path: skills/code-changes
-  is_virtual: true
-  package_type: claude_skill
-  deployed_files:
-  - .agents/skills/code-changes
-  - .agents/skills/code-changes/SKILL.md
-  - .claude/skills/code-changes
-  - .claude/skills/code-changes/SKILL.md
-  deployed_file_hashes:
-    .agents/skills/code-changes/SKILL.md: sha256:5979c78ddd66d523320a91c559d7e103e3cee21b8d2d6ead2fce108e397685e1
-    .claude/skills/code-changes/SKILL.md: sha256:5979c78ddd66d523320a91c559d7e103e3cee21b8d2d6ead2fce108e397685e1
-  content_hash: sha256:c615a5939293545f3047db39654797c7b0b58852273b65483d91aa8a2da4ba91
-- repo_url: jandedobbeleer/agentic
-  materialization_repo_url: JanDeDobbeleer/agentic
   name: conventional-commit
   host: github.com
   resolved_commit: bc0f9878493abe9d2e6301d74147a2b542d2a8a5
@@ -84,24 +66,6 @@ deployments:
   content_hash: sha256:207ef67c9cb658d6982a9f9751cdb652d03f1256759b89a60ed00b0fe6ff4e1c
 - kind: project-relative
   target: claude
-  value: .claude/skills/code-changes
-  runtime: null
-  scope: project
-  owners:
-  - jandedobbeleer/agentic/skills/code-changes
-  active_owner: jandedobbeleer/agentic/skills/code-changes
-  content_hash: null
-- kind: project-relative
-  target: claude
-  value: .claude/skills/code-changes/SKILL.md
-  runtime: null
-  scope: project
-  owners:
-  - jandedobbeleer/agentic/skills/code-changes
-  active_owner: jandedobbeleer/agentic/skills/code-changes
-  content_hash: sha256:5979c78ddd66d523320a91c559d7e103e3cee21b8d2d6ead2fce108e397685e1
-- kind: project-relative
-  target: claude
   value: .claude/skills/conventional-commit
   runtime: null
   scope: project
@@ -136,24 +100,6 @@ deployments:
   - jandedobbeleer/agentic/skills/golang
   active_owner: jandedobbeleer/agentic/skills/golang
   content_hash: sha256:9ca1d5c2a275c41491e541feca2e812f61851707dd1b93ef223a76dd31a4d2a2
-- kind: project-relative
-  target: copilot
-  value: .agents/skills/code-changes
-  runtime: null
-  scope: project
-  owners:
-  - jandedobbeleer/agentic/skills/code-changes
-  active_owner: jandedobbeleer/agentic/skills/code-changes
-  content_hash: null
-- kind: project-relative
-  target: copilot
-  value: .agents/skills/code-changes/SKILL.md
-  runtime: null
-  scope: project
-  owners:
-  - jandedobbeleer/agentic/skills/code-changes
-  active_owner: jandedobbeleer/agentic/skills/code-changes
-  content_hash: sha256:5979c78ddd66d523320a91c559d7e103e3cee21b8d2d6ead2fce108e397685e1
 - kind: project-relative
   target: copilot
   value: .agents/skills/conventional-commit

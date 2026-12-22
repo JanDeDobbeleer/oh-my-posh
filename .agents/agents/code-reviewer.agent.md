@@ -43,7 +43,6 @@ Load these before reading the code, matched to the file types involved:
 - `golang` skill for every `.go` file.
 - The AGENTS.md "Docs" rules for website documentation pages; add `segment-docs` when the file sits
   under `website/docs/segments/`.
-- The matching `project-knowledge` topic file for the touched area, when one exists.
 
 Search for call sites and similar existing implementations, so you can judge consistency with the
 rest of the codebase instead of reviewing the change in isolation.

@@ -7,7 +7,6 @@ dependencies:
     - JanDeDobbeleer/agentic/instructions/golang.instructions.md
     - JanDeDobbeleer/agentic/skills/conventional-commit
     - JanDeDobbeleer/agentic/skills/golang
-    - JanDeDobbeleer/agentic/skills/code-changes
 
 targets:
   - claude

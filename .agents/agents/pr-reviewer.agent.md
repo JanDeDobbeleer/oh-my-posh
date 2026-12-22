@@ -40,8 +40,6 @@ before repeating it as your own finding.
 Load these before reading the diff:
 
 - `conventional-commit` skill against every commit message in the PR.
-- The matching `project-knowledge` topic file for the touched area (shell scripts, cache,
-  segments, terminal).
 
 Search for call sites and similar existing implementations so you can judge whether the change is
 consistent with the rest of the codebase.

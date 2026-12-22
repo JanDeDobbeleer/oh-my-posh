@@ -46,7 +46,6 @@ func setupLocaleTest(t *testing.T) {
 	})
 }
 
-//nolint:dupl
 func TestWindowsPatternToGoLayout(t *testing.T) {
 	cases := []struct {
 		Case     string
@@ -63,6 +62,14 @@ func TestWindowsPatternToGoLayout(t *testing.T) {
 		{Case: "full day and month name", Input: "dddd, MMMM d, yyyy", Expected: "Monday, January 2, 2006"},
 		{Case: "2-digit year", Input: "dd/MM/yy", Expected: "02/01/06"},
 		{Case: "with seconds", Input: "HH:mm:ss", Expected: "15:04:05"},
+		{Case: "quoted suffix (bg-BG)", Input: "d.M.yyyy '\u0433.'", Expected: "2.1.2006 \u0433."},
+		{Case: "quoted letter token (oc-FR)", Input: "H'h'mm", Expected: "15h04"},
+		{Case: "quoted word with token letters", Input: "d 'de' MMMM 'de' yyyy", Expected: "2 de January de 2006"},
+		{Case: "quoted word with multiple tokens (hsb-DE)", Input: "H:mm 'hod\u017a'.", Expected: "15:04 hod\u017a."},
+		{Case: "escaped single quote inside quotes", Input: "'o''clock' h:mm tt", Expected: "o'clock 3:04 PM"},
+		{Case: "quoted single quote only", Input: "d''''M", Expected: "2'1"},
+		{Case: "empty quotes", Input: "d''M", Expected: "21"},
+		{Case: "unclosed quote", Input: "HH 'hmm", Expected: "15 hmm"},
 	}
 
 	for _, tc := range cases {
@@ -71,7 +78,6 @@ func TestWindowsPatternToGoLayout(t *testing.T) {
 	}
 }
 
-//nolint:dupl
 func TestPosixPatternToGoLayout(t *testing.T) {
 	cases := []struct {
 		Case     string

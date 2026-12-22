@@ -140,8 +140,7 @@ async function runQueue({ github, context, core, preflight = validateRebases }) 
   }
   const selected = open
     .filter(pr => !pr.draft && pr.labels.some(item => item.name === label))
-    .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.number - b.number)
-    .slice(0, 10);
+    .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.number - b.number);
   if (!selected.length) {
     core.info('No merge-ready PRs.');
     return;
@@ -152,9 +151,8 @@ async function runQueue({ github, context, core, preflight = validateRebases }) 
   });
   const checkRules = rules.filter(rule => rule.type === 'required_status_checks');
   const required = checkRules.flatMap(rule => rule.parameters.required_status_checks);
-  if (!required.some(check => check.context === 'CI success') ||
-      !checkRules.some(rule => rule.parameters.strict_required_status_checks_policy)) {
-    throw new Error('Before enabling the queue, require CI success and up-to-date branches on main.');
+  if (!required.some(check => check.context === 'CI success')) {
+    throw new Error('Before enabling the queue, require CI success on main.');
   }
   const { data: repository } = await github.rest.repos.get(repo);
   if (repository.default_branch !== 'main' || !repository.allow_auto_merge) {
@@ -191,13 +189,14 @@ async function runQueue({ github, context, core, preflight = validateRebases }) 
         throw new Error('the PR changed or is no longer eligible');
       }
       if (!await hasApprovedHead(github, repo, pr)) {
-        throw new Error('a maintainer must approve the current head');
+        core.info(`#${pr.number} has no maintainer approval for its current head; skipping.`);
+        continue;
       }
       const missing = await requiredChecksPass(github, repo, pr, required);
       if (missing.length) {
         throw new Error(`required checks are not green: ${missing.join(', ')}`);
       }
-      if (!pr.mergeable || !['clean', 'unstable'].includes(pr.mergeable_state)) {
+      if (!pr.mergeable || !['clean', 'unstable', 'behind'].includes(pr.mergeable_state)) {
         throw new Error(`the PR is not ready to merge (${pr.mergeable_state}); its owner must fix it`);
       }
       prs.push(pr);
@@ -207,6 +206,10 @@ async function runQueue({ github, context, core, preflight = validateRebases }) 
   }
   if (failures.length) {
     throw new Error(`No PRs were staged. Fix every selected PR before retrying:\n${failures.join('\n')}`);
+  }
+  if (!prs.length) {
+    core.info('No approved merge-ready PRs.');
+    return;
   }
 
   await preflight({

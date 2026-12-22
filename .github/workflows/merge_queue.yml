@@ -1,6 +1,7 @@
 name: Staging merge queue
 
 # Selected PRs need a current maintainer approval, except those authored by JanDeDobbeleer.
+# Rerun interrupted batches to continue next; each PR must auto-merge before the following one is enabled.
 on:
   workflow_dispatch:
 

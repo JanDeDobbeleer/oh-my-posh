@@ -31,7 +31,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: 20.9.0
+          node-version: 20.20.2
       - name: Build oh-my-posh 🔧
         run: |
           cd src

@@ -17,8 +17,8 @@
   hot function, add a typed case to `markupAwareTyped` first.
 - Never bypass `formats.EscapeSequences` in `terminal.write`'s `isHyperlink` branch: bash `@P` re-interprets a
   backslash in the OSC 8 URI.
-- `src/prompt/golden_test.go` renders every shipped theme byte-exact. A golden diff after a markup change means a
-  theme relied on the old, insecure behavior: inspect it, then `go test ./prompt/... -run TestGoldenThemes -update`.
+- `src/prompt/golden_test.go` renders every shipped theme byte-exact. Inspect golden diffs after a markup
+  change, then regenerate accepted output from `src/` with `go test ./prompt/... -run TestGoldenThemes -update`.
 
 ## Terminal output sanitization
 
@@ -44,8 +44,8 @@
   rejected for overflow. Tooltip suppression uses the accepted-output visibility snapshot instead.
 - `OMP_CACHE_DIR` must name an existing parent directory: `cache.Path` only creates its `oh-my-posh` child and
   falls back to the normal cache otherwise. Create the parent first when isolating real prompt tests.
-- Logs are buffered and print only via `oh-my-posh debug` (grep `restored segment from cache`, `setting entry`);
-  `POSH_TRACE=1` and stderr show nothing for print commands.
+- Inspect logs with `oh-my-posh debug` (grep `restored segment from cache`, `setting entry`); with `POSH_TRACE=1`,
+  look for print-command logs in the cache directory's `logs/` subdirectory, not stderr.
 - Windows: a fresh memory-mapped cache file logs a harmless `store.go:init EOF` on first read.
 
 ## Streaming and serve daemon
@@ -56,7 +56,7 @@
   back to on-demand rendering for an empty payload, and Clink's wait-mode client requires both records.
 - With transient pre-rendering disabled, publish the session snapshot before the marker-only record: the
   on-demand CLI fallback cannot access the serve daemon's in-memory template context.
-- `"streaming": <ms>` also becomes every segment's pending timeout, overriding segment `timeout`.
+- In streaming renders, a positive `"streaming": <ms>` replaces each segment's `timeout`.
 - `stream` emits the transient prompt as a `\x1e`-prefixed NUL-terminated record initially and after the final refresh,
   except zsh with a transient `right_template` and default/true `pre_render`. Non-JSON serve records are
   `<id>\x1f<payload>\0`; a wait-mode render that reaches `renderComplete` yields exactly 2, even on segment panic,

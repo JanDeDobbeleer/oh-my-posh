@@ -36,8 +36,8 @@ Install the latest version for your system by running the following command:
 curl -s https://ohmyposh.dev/install.sh | bash -s
 ```
 
-By default the script will install to `~/bin` or `~/.local/bin` depending on which one exists,
-or the existing Oh My Posh executable's installation folder.
+By default, the script reuses the existing binary's resolved directory; otherwise it selects writable
+`~/bin`, or creates/uses `~/.local/bin`.
 If you want to install to a different location you can specify it using the `-d` flag:
 
 ```bash

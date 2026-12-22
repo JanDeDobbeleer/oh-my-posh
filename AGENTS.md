@@ -50,7 +50,7 @@ golangci-lint run
 npm run build    # before a docs pull request
 ```
 
-For uncached changes, the Stop hook (`.agents/hooks/main.go`) formats changed Go files under `src/` and Markdown
+For uncached changes, the Stop hook (`.agents/hooks/main.go`) formats changed Go files under `src/` and `*.md`
 files, and runs `modernize`, `fieldalignment`, `go test`, `markdownlint`, and the `else` check on selected scopes.
 `golangci-lint` runs when installed. For platform-specific Go changes it also builds other operating systems and
 lints/analyzes them when the tools are installed.

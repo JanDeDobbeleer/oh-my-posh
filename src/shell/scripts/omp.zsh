@@ -44,16 +44,26 @@ function _omp_set_cursor_position() {
     return
   fi
 
+  # a timed out read must not leave the previous position behind
+  unset POSH_CURSOR_LINE POSH_CURSOR_COLUMN
+
   local oldstty=$(stty -g)
-  stty raw -echo min 0
+  # min 1 makes the read wait for the whole reply, so its tail can't leak into
+  # the input buffer. zsh 5.9.3 no longer forces this for read -d.
+  stty raw -echo min 1 time 0
 
   local pos
   echo -en '\033[6n' >/dev/tty
-  read -r -d R pos
-  pos=${pos:2} # strip off the esc-[
-  local parts=(${(s:;:)pos})
+  read -r -d R -t 0.5 pos </dev/tty
+  local read_status=$?
 
   stty $oldstty
+
+  # a timed out read leaves no complete reply to parse
+  (( read_status == 0 )) || return
+
+  pos=${pos:2} # strip off the esc-[
+  local parts=(${(s:;:)pos})
 
   export POSH_CURSOR_LINE=${parts[1]}
   export POSH_CURSOR_COLUMN=${parts[2]}

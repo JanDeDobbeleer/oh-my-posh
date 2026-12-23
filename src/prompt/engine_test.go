@@ -143,20 +143,18 @@ func TestPrintPWDWSL(t *testing.T) {
 			Expected: "\x1b]9;9;/home/user/projects\x1b\\",
 		},
 		{
-			Case:     "OSC7 WSL (with conversion)",
+			Case:     "OSC7 WSL",
 			Pwd:      "/home/user/projects",
 			Config:   terminal.OSC7,
 			IsWsl:    true,
-			WinPath:  "//wsl.localhost/Ubuntu/home/user/projects",
-			Expected: "\x1b]7;file://host///wsl.localhost/Ubuntu/home/user/projects\x1b\\",
+			Expected: "\x1b]7;file://host/home/user/projects\x1b\\",
 		},
 		{
-			Case:     "OSC51 WSL (with conversion)",
+			Case:     "OSC51 WSL",
 			Pwd:      "/home/user/projects",
 			Config:   terminal.OSC51,
 			IsWsl:    true,
-			WinPath:  "//wsl.localhost/Ubuntu/home/user/projects",
-			Expected: "\x1b]51;Auser@host://wsl.localhost/Ubuntu/home/user/projects\x1b\\",
+			Expected: "\x1b]51;Auser@host:/home/user/projects\x1b\\",
 		},
 	}
 
@@ -169,7 +167,7 @@ func TestPrintPWDWSL(t *testing.T) {
 		env.On("IsWsl").Return(tc.IsWsl)
 		env.On("Host").Return("host", nil)
 
-		if tc.IsWsl {
+		if tc.IsWsl && tc.Config == terminal.OSC99 {
 			if tc.WinPath == "" {
 				tc.WinPath = tc.Pwd
 			}

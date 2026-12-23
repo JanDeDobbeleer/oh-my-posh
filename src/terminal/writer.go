@@ -374,6 +374,7 @@ func Pwd(pwdType, userName, hostName, pwd string) string {
 
 	switch pwdType {
 	case OSC7:
+		pwd = strings.TrimPrefix(pwd, "/")
 		return fmt.Sprintf(formats.Osc7, hostName, pwd)
 	case OSC51:
 		return fmt.Sprintf(formats.Osc51, userName, hostName, pwd)

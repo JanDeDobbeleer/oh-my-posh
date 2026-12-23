@@ -513,7 +513,7 @@ func TestPwd(t *testing.T) {
 			PwdType:  OSC7,
 			Pwd:      "/home/user/project",
 			HostName: "box",
-			Expected: "\x1b]7;file://box//home/user/project\x1b\\",
+			Expected: "\x1b]7;file://box/home/user/project\x1b\\",
 		},
 		{
 			Case:     "OSC7 malicious pwd is sanitized",

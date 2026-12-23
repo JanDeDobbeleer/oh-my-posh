@@ -157,8 +157,8 @@ func (e *Engine) pwd() {
 		return
 	}
 
-	// Convert to Windows path when in WSL
-	if e.Env.IsWsl() {
+	// OSC99 requires a Windows UNC path so ConEmu can resolve WSL directories.
+	if pwdType == terminal.OSC99 && e.Env.IsWsl() {
 		pwd = e.Env.ConvertToWindowsPath(pwd)
 	}
 

@@ -2,6 +2,7 @@ package segments
 
 import (
 	"fmt"
+	"hash/fnv"
 	url2 "net/url"
 	"path/filepath"
 	"slices"
@@ -106,6 +107,10 @@ const (
 	origin  = "origin"
 
 	mainWorktreeCacheKey = "git_main_worktree"
+	remoteURLCacheKey    = "git_remote_url"
+
+	// how long a change goes unnoticed in a config file that remoteURLKey does not cover
+	remoteURLCacheDuration = cache.Duration("1h")
 )
 
 type Rebase struct {
@@ -1560,10 +1565,24 @@ func (g *Git) getRemoteURL(remote string) string {
 		return ""
 	}
 
-	upstream := remote
+	key, cacheable := g.remoteURLKey(remote)
+	if !cacheable {
+		return g.resolveRemoteURL(remote)
+	}
 
+	if url, found := cache.Session.Get[string](key); found {
+		return url
+	}
+
+	url := g.resolveRemoteURL(remote)
+	cache.Session.Set(key, url, remoteURLCacheDuration)
+
+	return url
+}
+
+func (g *Git) resolveRemoteURL(remote string) string {
 	// Ask git first because it applies insteadOf rewriting and reads the merged configuration.
-	if url := g.getGitCommandOutput("remote", "get-url", upstream); url != "" {
+	if url := g.getGitCommandOutput("remote", "get-url", remote); url != "" {
 		return url
 	}
 
@@ -1572,7 +1591,44 @@ func (g *Git) getRemoteURL(remote string) string {
 		return ""
 	}
 
-	return cfg.Section("remote \"" + upstream + "\"").Key("url").String()
+	return cfg.Section("remote \"" + remote + "\"").Key("url").String()
+}
+
+// remoteURLKey covers the config files a remote and its insteadOf rules are usually defined in, so
+// that changing one shows on the next prompt. Files pulled in by an include are not among them.
+func (g *Git) remoteURLKey(remote string) (string, bool) {
+	commonDir := g.commonGitDir()
+	if commonDir == "" {
+		return "", false
+	}
+
+	config := filepath.Join(commonDir, "config")
+
+	stat, err := g.env.StatFile(config)
+	if err != nil {
+		return "", false
+	}
+
+	hash := fnv.New64a()
+	fmt.Fprintf(hash, "%s\x00%s\x00%v", remote, config, stat)
+
+	xdgConfigHome := g.env.Getenv("XDG_CONFIG_HOME")
+	if xdgConfigHome == "" {
+		xdgConfigHome = filepath.Join(g.env.Home(), ".config")
+	}
+
+	optional := []string{
+		filepath.Join(g.mainSCMDir, "config.worktree"),
+		filepath.Join(g.env.Home(), ".gitconfig"),
+		filepath.Join(xdgConfigHome, "git", "config"),
+	}
+
+	for _, file := range optional {
+		stat, _ := g.env.StatFile(file)
+		fmt.Fprintf(hash, "\x00%s\x00%v", file, stat)
+	}
+
+	return fmt.Sprintf("%s_%x", remoteURLCacheKey, hash.Sum64()), true
 }
 
 func (g *Git) Remotes() map[string]string {

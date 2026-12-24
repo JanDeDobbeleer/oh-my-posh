@@ -49,10 +49,8 @@ var featureScenarios = []scenario{
 		name:     "job-count",
 		overlays: []harness.Overlay{harness.JobCount},
 		skips: map[string]string{
-			"bash": "this scenario uses fish job control syntax",
-			"zsh":  "this scenario uses fish job control syntax",
-			"pwsh": "this scenario uses fish job control syntax",
-			"nu":   "this scenario uses fish job control syntax",
+			"pwsh": "this scenario uses Unix job control syntax",
+			"nu":   "this scenario uses Unix job control syntax",
 		},
 		run: func(t *testing.T, sh harness.ShellDef, s *harness.Session) {
 			require.Contains(t, s.Screen(), "E2E:0>")
@@ -60,8 +58,37 @@ var featureScenarios = []scenario{
 			s.SendLine("sleep 30 &")
 			s.WaitFor(regexp.MustCompile(`E2E:1>`))
 
-			s.SendLine("set job_pids (jobs --pid); kill $job_pids; wait $job_pids; echo jobs-cleared")
+			clearJobs := "kill %1; wait; echo jobs-cleared"
+			if sh.Name == "fish" {
+				clearJobs = "set job_pids (jobs --pid); kill $job_pids; wait $job_pids; echo jobs-cleared"
+			}
+
+			s.SendLine(clearJobs)
 			s.WaitFor(regexp.MustCompile(`(?s)jobs-cleared.*E2E:0>`))
+		},
+	},
+	{
+		name:     "execution-time",
+		overlays: []harness.Overlay{harness.ExecutionTime},
+		run: func(t *testing.T, sh harness.ShellDef, s *harness.Session) {
+			sleep, ok := map[string]string{
+				"pwsh": "Start-Sleep -Milliseconds 1200",
+				"nu":   "sleep 1200ms",
+			}[sh.Name]
+			if !ok {
+				sleep = "sleep 1.2"
+			}
+
+			started := time.Now()
+			s.SendLine(sleep)
+			screen := s.WaitFor(regexp.MustCompile(`TOOK:\d{4,}ms`))
+			limit := time.Since(started).Milliseconds()
+
+			var took int64
+			_, err := fmt.Sscanf(screen[strings.LastIndex(screen, "TOOK:"):], "TOOK:%dms", &took)
+			require.NoError(t, err, "%s: missing execution time:\n%s", sh.Name, screen)
+			assert.GreaterOrEqual(t, took, int64(1200))
+			assert.LessOrEqual(t, took, limit)
 		},
 	},
 	{

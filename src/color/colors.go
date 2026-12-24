@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gookit/color"
 	"github.com/jandedobbeleer/oh-my-posh/src/cache"
 	"github.com/jandedobbeleer/oh-my-posh/src/generics"
 	"github.com/jandedobbeleer/oh-my-posh/src/log"
@@ -256,12 +255,9 @@ func (d *Defaults) SetAccentColor(env runtime.Environment, defaultColor Ansi) {
 		if err != nil {
 			accent = unresolvedAccent
 		} else {
-			foreground := color.RGB(rgb.R, rgb.G, rgb.B, false)
-			background := color.RGB(rgb.R, rgb.G, rgb.B, true)
-
 			accent = &Set{
-				Foreground: Ansi(foreground.String()),
-				Background: Ansi(background.String()),
+				Foreground: rgb.trueColor(false),
+				Background: rgb.trueColor(true),
 			}
 		}
 
@@ -280,15 +276,11 @@ func (d *Defaults) SetAccentColor(env runtime.Environment, defaultColor Ansi) {
 	d.accent = accent
 }
 
-type RGB struct {
-	R, G, B uint8
-}
-
 // ParseTrueColorRGB parses a 24-bit SGR payload ("38;2;r;g;b" or
 // "48;2;r;g;b") into RGB. It exists for the one color that can't be carried
 // as a hex string: the OS accent color resolves through ToAnsi to this form
-// rather than hex (see Defaults.SetAccentColor building it via gookit's
-// color.RGB), so both a gradient stop resolving "accent" (gradient.go's
+// rather than hex (see Defaults.SetAccentColor), so both a gradient stop
+// resolving "accent" (gradient.go's
 // parseTrueColor, a thin colorful.Color-returning wrapper around this) and
 // the svg package's own Options resolving "accent" (svg/colors.go's
 // ParseTrueColorSGR, an RGB-pointer-returning wrapper) need the same parse.
@@ -396,26 +388,15 @@ func (d *Defaults) ToAnsi(ansiColor Ansi, isBackground bool) Ansi {
 			return emptyColor
 		}
 
-		c256 := color.C256(uint8(val), isBackground)
-		return Ansi(c256.String())
+		return ansi256(uint8(val), isBackground)
 	}
 
-	style := color.HEX(colorString, isBackground)
-	if !style.IsEmpty() {
-		if TrueColor {
-			return Ansi(style.String())
-		}
-
-		return Ansi(style.C256().String())
+	rgb, ok := HexToRGB(colorString)
+	if !ok {
+		return emptyColor
 	}
 
-	if colorInt, err := strconv.ParseInt(colorString, 10, 8); err == nil {
-		c := color.C256(uint8(colorInt), isBackground)
-
-		return Ansi(c.String())
-	}
-
-	return emptyColor
+	return rgb.toAnsi(isBackground)
 }
 
 func (d *Defaults) Resolve(colorString Ansi) (Ansi, error) {

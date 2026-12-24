@@ -61,6 +61,15 @@ var testAgnosterPathStyleCases = []testAgnosterPathStyleCase{
 		FolderSeparatorIcon: " > ",
 	},
 	{
+		Style:               Unique,
+		Expected:            "C > \u00e9 > \u00e9\u00e0 > man",
+		HomePath:            homeDirWindows,
+		Pwd:                 "C:\\\u00e9\u00e8\\\u00e9\u00e0\\man",
+		GOOS:                runtime.WINDOWS,
+		PathSeparator:       `\`,
+		FolderSeparatorIcon: " > ",
+	},
+	{
 		Style:               Letter,
 		Expected:            "C: > ",
 		HomePath:            homeDirWindows,
@@ -92,6 +101,15 @@ var testAgnosterPathStyleCases = []testAgnosterPathStyleCase{
 		Expected:            "C: > .. > foo > .. > man",
 		HomePath:            homeDirWindows,
 		Pwd:                 "C:\\Users\\foo\\foobar\\man",
+		GOOS:                runtime.WINDOWS,
+		PathSeparator:       `\`,
+		FolderSeparatorIcon: " > ",
+	},
+	{
+		Style:               Mixed,
+		Expected:            "C: > \u00e9\u00e8\u00e0 > .. > man",
+		HomePath:            homeDirWindows,
+		Pwd:                 "C:\\\u00e9\u00e8\u00e0\\whatever\\man",
 		GOOS:                runtime.WINDOWS,
 		PathSeparator:       `\`,
 		FolderSeparatorIcon: " > ",
@@ -448,6 +466,21 @@ var testFullPathCustomMappedLocationsCases = []testFullPathCustomMappedLocations
 		GOOS:            runtime.WINDOWS,
 		PathSeparator:   `\`,
 		Expected:        `#\c\d`,
+	},
+	// letters that take a different number of bytes in lowercase
+	{
+		Pwd:             "C:\\Users\\\u0130brahim\\docs",
+		MappedLocations: map[string]string{"C:\\Users\\\u0130brahim": "#"},
+		GOOS:            runtime.WINDOWS,
+		PathSeparator:   `\`,
+		Expected:        `#\docs`,
+	},
+	{
+		Pwd:             "C:\\Users\\\u023anna",
+		MappedLocations: map[string]string{"C:\\Users\\\u023anna": "#"},
+		GOOS:            runtime.WINDOWS,
+		PathSeparator:   `\`,
+		Expected:        "#",
 	},
 	{
 		Pwd:             `\a\b\1234\d\e`,

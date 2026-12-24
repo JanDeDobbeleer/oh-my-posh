@@ -232,6 +232,12 @@ func TestWriteANSIColors(t *testing.T) {
 			Expected: "\x1b[47m\x1b[30mbefore[31mredafter\x1b[0m",
 			Colors:   &color.Set{Foreground: "black", Background: "white"},
 		},
+		{
+			Case:     "null byte stripped, shells warn about it or treat it as the end of a prompt",
+			Input:    "before\x00after",
+			Expected: "\x1b[47m\x1b[30mbeforeafter\x1b[0m",
+			Colors:   &color.Set{Foreground: "black", Background: "white"},
+		},
 	}
 
 	for _, tc := range cases {

@@ -31,7 +31,7 @@ export default {
   themeConfig: {
     metadata: [
       // A raster, unlike everything else the site shows: link previews will not render an SVG.
-      // Composed from the same rendered default prompt the homepage inlines, by
+      // Composed from the rendered default prompt, by
       // scripts/render-og-image.mjs - which is run by hand, not by the build, since it needs a
       // headless browser to pick up the real font. Re-run it when the default config changes.
       {property: 'og:image', content: 'https://ohmyposh.dev/img/og-image.png'},

@@ -1024,8 +1024,6 @@ func TestSetGitStatus(t *testing.T) {
 		ExpectedAhead        int
 		ExpectedBehind       int
 		ExpectedUpstreamGone bool
-		Rebase               bool
-		Merge                bool
 	}{
 		{
 			Case: "all different options on working and staging, no remote",
@@ -1126,38 +1124,27 @@ func TestSetGitStatus(t *testing.T) {
 			ExpectedUpstreamGone: true,
 		},
 		{
-			Case: "rebase with 2 merge conflicts",
+			Case: "every kind of merge conflict",
 			Output: `
 			# branch.oid 1234567891011121314
 			# branch.head rework-git-status
 			# branch.upstream origin/rework-git-status
 			# branch.ab +0 -0
-			1 AA N...
-			1 AA N...
+			1 M. N...
+			1 .M N...
+			u DD N...
+			u AU N...
+			u UD N...
+			u UA N...
+			u DU N...
+			u AA N...
+			u UU N...
 			`,
 			ExpectedUpstream: "origin/rework-git-status",
 			ExpectedHash:     "1234567",
 			ExpectedRef:      "rework-git-status",
-			Rebase:           true,
-			ExpectedStaging:  &GitStatus{Unmerged: 2},
-		},
-		{
-			Case: "merge with 4 merge conflicts",
-			Output: `
-			# branch.oid 1234567891011121314
-			# branch.head rework-git-status
-			# branch.upstream origin/rework-git-status
-			# branch.ab +0 -0
-			1 AA N...
-			1 AA N...
-			1 AA N...
-			1 AA N...
-			`,
-			ExpectedUpstream: "origin/rework-git-status",
-			ExpectedHash:     "1234567",
-			ExpectedRef:      "rework-git-status",
-			Merge:            true,
-			ExpectedStaging:  &GitStatus{Unmerged: 4},
+			ExpectedWorking:  &GitStatus{Modified: 1, Unmerged: 7},
+			ExpectedStaging:  &GitStatus{Modified: 1, Unmerged: 7},
 		},
 	}
 	for _, tc := range cases {
@@ -1179,11 +1166,6 @@ func TestSetGitStatus(t *testing.T) {
 			tc.ExpectedStaging = &GitStatus{}
 		}
 
-		if tc.Rebase {
-			g.Rebase = &Rebase{}
-		}
-
-		g.Merge = tc.Merge
 		tc.ExpectedStaging.Formats = map[string]string{}
 		tc.ExpectedWorking.Formats = map[string]string{}
 		g.setStatus()

@@ -6,10 +6,7 @@ import (
 )
 
 // parsePorcelainV2 replicates segments.Git.setStatus's parsing of
-// `git status --porcelain=2 --branch`, without the merge-in-progress AA
-// special case: that branch is unreachable at setStatus/setStatusNative time
-// (Merge/Rebase are only known after setHEADStatus runs), so parity tests
-// must not special-case it either.
+// `git status --porcelain=2 --branch`.
 func parsePorcelainV2(output string) *Result {
 	result := &Result{UpstreamGone: true}
 
@@ -58,10 +55,15 @@ func addPorcelainLine(result *Result, line string) {
 		return
 	}
 
+	if strings.HasPrefix(line, "u ") {
+		result.Staging.Unmerged++
+		result.Working.Unmerged++
+		return
+	}
+
 	// Mirrors segments.GitStatus.add's full switch (D/A/U/M plus the
-	// R/C/m aliases for Modified and the "." no-op), independently of the
-	// production addCode helper: this is what proves the native engine's
-	// own rename-pairing/conflict-mapping output lines up with what git.go
+	// R/C/m aliases for Modified and the "." no-op): this is what proves the
+	// native engine's own rename-pairing output lines up with what git.go
 	// would compute from real porcelain text.
 	addPorcelainCode(&result.Staging, line[2])
 	addPorcelainCode(&result.Working, line[3])

@@ -56,7 +56,7 @@ func (s *GitStatus) add(code string) {
 		s.Added++
 	case "?":
 		s.Untracked++
-	case "U", "AA":
+	case "U":
 		s.Unmerged++
 	case "M", "R", "C", "m":
 		s.Modified++
@@ -954,14 +954,11 @@ func (g *Git) setStatus() {
 			return
 		}
 
-		// map conflicts separately when in a merge or rebase
-		if g.Rebase != nil || g.Merge {
-			conflict := "AA"
-			full := status[2:4]
-			if full == conflict {
-				g.Staging.add(conflict)
-				return
-			}
+		// the codes of an unmerged path (AA, DU, ...) tell what each branch did, not what changed on each side
+		if strings.HasPrefix(status, "u ") {
+			g.Working.Unmerged++
+			g.Staging.Unmerged++
+			return
 		}
 
 		workingCode := status[3:4]

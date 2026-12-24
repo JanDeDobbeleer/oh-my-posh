@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	goruntime "runtime"
 	"strings"
 
 	"github.com/jandedobbeleer/oh-my-posh/src/cache"
@@ -177,6 +178,7 @@ func runServeLoop(in, out *os.File, jsonProtocol bool) bool {
 	// inherit a previous loop's keys. The serve loop is single-threaded, so
 	// no locking.
 	envKeys := map[string]struct{}{}
+	posixPaths := newPosixPathConverter()
 
 	stopActiveCycle := func() {
 		if active == nil {
@@ -240,6 +242,11 @@ func runServeLoop(in, out *os.File, jsonProtocol bool) bool {
 			case serveCommandRender:
 				// A new render request implicitly aborts whatever is running.
 				stopActiveCycle()
+
+				if goruntime.GOOS == runtime.WINDOWS {
+					posixPaths.convert(&req)
+				}
+
 				// A nil cycle means setup panicked before prompt.New completed -
 				// template.Init may never have run, in which case the shutdown
 				// path must not call template.SaveCache (it dereferences state

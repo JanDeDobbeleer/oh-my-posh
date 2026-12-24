@@ -3,9 +3,11 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/jandedobbeleer/oh-my-posh/src/segments/options"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -81,6 +83,102 @@ func TestParseExtendsRelativePathPerHop(t *testing.T) {
 	assert.Equal(t, "#ff0000", string(cfg.AccentColor), "C's relative extends should resolve against B's own directory")
 	assert.Equal(t, "/from/b", cfg.PWD)
 	assert.Equal(t, "hello", cfg.ConsoleTitleTemplate)
+}
+
+// TestParseExtendsKeepsOverrides proves that the config that starts a chain
+// overrides everything below it, whatever the configs in between mention.
+func TestParseExtendsKeepsOverrides(t *testing.T) {
+	const theme = `{"blocks": [
+	{"type": "prompt", "alignment": "left", "segments": [{"type": "path"}, {"type": "git", "min_width": 5}]},
+	{"type": "prompt", "alignment": "right", "segments": [{"type": "time", "options": {"time_format": "15:04"}}]}
+]}`
+
+	cases := []struct {
+		files    map[string]string
+		expected *Config
+		name     string
+	}{
+		{
+			name: "base config without blocks",
+			files: map[string]string{
+				"main.json": `{"extends": "base.json", "blocks": [{"type": "prompt", "alignment": "left", "segments": [{"type": "path"}]}]}`,
+				"base.json": `{"palette": {"red": "#ff0000"}}`,
+			},
+			expected: &Config{Blocks: []*Block{
+				{Type: Prompt, Alignment: Left, Segments: []*Segment{{Type: PATH}}},
+			}},
+		},
+		{
+			name: "config in between without blocks or settings",
+			files: map[string]string{
+				"main.json": `{"extends": "colors.json", "final_space": true, "blocks": [
+	{"type": "prompt", "alignment": "left", "newline": true, "segments": [{"type": "git", "min_width": 10}]}
+]}`,
+				"colors.json": `{"extends": "base.json", "palette": {"red": "#ff0000"}}`,
+				"base.json":   theme,
+			},
+			expected: &Config{FinalSpace: true, Blocks: []*Block{
+				{Type: Prompt, Alignment: Left, Newline: true, Segments: []*Segment{{Type: PATH}, {Type: GIT, MinWidth: 10}}},
+				{Type: Prompt, Alignment: Right, Segments: []*Segment{{Type: TIME, Options: options.Map{"time_format": "15:04"}}}},
+			}},
+		},
+		{
+			name: "config in between overrides by index",
+			files: map[string]string{
+				"main.json": `{"extends": "between.json", "blocks": [
+	{"index": 1, "segments": [{"type": "path", "index": 1, "alias": "Folder"}]},
+	{"type": "prompt", "alignment": "right", "segments": [{"type": "time", "min_width": 10}]}
+]}`,
+				"between.json": `{"extends": "base.json", "blocks": [
+	{"index": 2, "segments": [{"type": "time", "index": 1, "max_width": 20}]},
+	{"index": 1, "segments": [{"type": "git", "min_width": 0}]}
+]}`,
+				"base.json": theme,
+			},
+			expected: &Config{Blocks: []*Block{
+				{Type: Prompt, Alignment: Left, Index: 1, Segments: []*Segment{{Type: PATH, Index: 1, Alias: "Folder"}, {Type: GIT}}},
+				{Type: Prompt, Alignment: Right, Index: 2, Segments: []*Segment{
+					{Type: TIME, Index: 1, MinWidth: 10, MaxWidth: 20, Options: options.Map{"time_format": "15:04"}},
+				}},
+			}},
+		},
+		{
+			name: "legacy properties in TOML",
+			files: map[string]string{
+				"main.toml": `extends = "between.toml"
+blocks = [{ type = "prompt", alignment = "right", segments = [{ type = "time", properties = { time_format = "15:04:05" } }] }]`,
+				"between.toml": `extends = "base.toml"
+blocks = [{ type = "prompt", alignment = "right", segments = [{ type = "time", options = { time_format = "3:04" } }] }]`,
+				"base.toml": `blocks = [{ type = "prompt", alignment = "right", segments = [{ type = "time", properties = { cache_duration = "1h" } }] }]`,
+			},
+			expected: &Config{Blocks: []*Block{
+				{Type: Prompt, Alignment: Right, Segments: []*Segment{
+					{Type: TIME, Options: options.Map{"time_format": "15:04:05", "cache_duration": "1h"}},
+				}},
+			}},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+
+			var main string
+			for name, contents := range tc.files {
+				path := writeConfigFile(t, dir, name, contents)
+				if strings.HasPrefix(name, "main.") {
+					main = path
+				}
+			}
+
+			cfg, err := Parse(main)
+			require.NoError(t, err)
+
+			assert.Equal(t, tc.expected.FinalSpace, cfg.FinalSpace)
+			require.EqualExportedValues(t, tc.expected.Blocks, cfg.Blocks)
+			assert.Equal(t, tc.expected.Blocks[0].Segments[0].Name(), cfg.Blocks[0].Segments[0].Name())
+		})
+	}
 }
 
 // TestParseExtendsCycleDoesNotHang proves that a circular extends chain

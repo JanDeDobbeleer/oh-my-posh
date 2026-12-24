@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	runtimelib "runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -119,6 +120,10 @@ func Parse(configFile string) (*Config, error) {
 	parentFolder := filepath.Dir(configFile)
 	visited := map[string]bool{configFile: true}
 
+	// a config extends the merged result of everything below it, so collect
+	// the whole chain first and merge it from the base up
+	var overrides []*Config
+
 	for cfg.Extends != "" {
 		cfg.Extends = resolvePath(cfg.Extends, parentFolder)
 
@@ -145,20 +150,26 @@ func Parse(configFile string) (*Config, error) {
 			parentFolder = filepath.Dir(cfg.Extends)
 		}
 
-		err = base.merge(cfg)
-		if err != nil {
+		overrides = append(overrides, cfg)
+		cfg = base
+	}
+
+	// Migrate segment properties to options for TOML configs
+	// (go-toml/v2 doesn't support custom unmarshalers)
+	// before merging: properties would lose against the options of a base
+	cfg.migrateSegmentProperties()
+
+	for _, override := range slices.Backward(overrides) {
+		override.migrateSegmentProperties()
+
+		if err := cfg.merge(override); err != nil {
 			log.Error(err)
 			break
 		}
-
-		cfg = base
 	}
 
 	cfg.Source = configFile
 	cfg.hash = h.Sum64()
-	// Migrate segment properties to options for TOML configs
-	// (go-toml/v2 doesn't support custom unmarshalers)
-	cfg.migrateSegmentProperties()
 
 	cfg.toggleSegments()
 

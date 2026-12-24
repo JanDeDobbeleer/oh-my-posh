@@ -30,6 +30,20 @@ func TestGetAnsiFromColorString(t *testing.T) {
 		{Case: "Base 16 foreground", Expected: Ansi("91"), Color: "lightRed", Background: false},
 		{Case: "Base 16 background", Expected: Ansi("101"), Color: "lightRed", Background: true},
 		{Case: "Non true color TERM", Expected: Ansi("38;5;146"), Color: "#AABBCC", Color256: true},
+		{Case: "Non true color TERM background", Expected: Ansi("48;5;60"), Color: "#5F5F87", Background: true, Color256: true},
+		{Case: "Non true color TERM channel between two levels", Expected: Ansi("38;5;59"), Color: "#303030", Color256: true},
+		{Case: "Non true color TERM channel closer to the lower level", Expected: Ansi("38;5;0"), Color: "#2F2F2F", Color256: true},
+		{Case: "Non true color TERM black", Expected: Ansi("38;5;0"), Color: "#000000", Color256: true},
+		{Case: "Non true color TERM pure red", Expected: Ansi("38;5;9"), Color: "#FF0000", Color256: true},
+		{Case: "Non true color TERM pure blue", Expected: Ansi("38;5;12"), Color: "#0000FF", Color256: true},
+		{Case: "Non true color TERM white", Expected: Ansi("38;5;15"), Color: "#FFFFFF", Color256: true},
+		{Case: "256 color background", Expected: Ansi("48;5;99"), Color: "99", Background: true},
+		{Case: "256 color out of range", Expected: emptyColor, Color: "256"},
+		{Case: "Hex shorthand", Expected: Ansi("38;2;170;187;204"), Color: "#ABC"},
+		{Case: "Hex with 0x prefix", Expected: Ansi("38;2;170;187;204"), Color: "#0xAABBCC"},
+		{Case: "Hex with surrounding whitespace", Expected: Ansi("38;2;170;187;204"), Color: "#AABBCC "},
+		{Case: "Hex with an invalid digit", Expected: emptyColor, Color: "#AABBCG"},
+		{Case: "Hex with a missing digit", Expected: emptyColor, Color: "#AABBC"},
 	}
 
 	origTrueColor := TrueColor

@@ -9,7 +9,6 @@ import (
 	"github.com/jandedobbeleer/oh-my-posh/src/color"
 	"github.com/jandedobbeleer/oh-my-posh/src/runtime"
 
-	color2 "github.com/gookit/color"
 	"github.com/jandedobbeleer/oh-my-posh/src/cmdtree"
 )
 
@@ -62,8 +61,8 @@ This command is used to get the value of the following variables:
 				fmt.Println("error getting accent color:", err.Error())
 				return
 			}
-			accent := color2.RGB(rgb.R, rgb.G, rgb.B)
-			fmt.Print("#" + accent.Hex())
+
+			fmt.Printf("#%02x%02x%02x", rgb.R, rgb.G, rgb.B)
 			return
 		case "width":
 			width, err := env.TerminalWidth()

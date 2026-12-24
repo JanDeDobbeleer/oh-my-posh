@@ -5,7 +5,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gookit/color"
 	"github.com/jandedobbeleer/oh-my-posh/src/log"
 	"github.com/lucasb-eyer/go-colorful"
 )
@@ -161,8 +160,8 @@ func (c Ansi) GradientLastForCells(cells int) Ansi {
 // GradientCells resolves each stop of the gradient c — keywords like parentBackground against
 // current/parents, palette references through resolver — parses the result as a hex color, and
 // interpolates across cells steps in HCL space. It returns one ready-to-print ANSI color code
-// per cell, honoring the package-level TrueColor flag: a truecolor escape when true, a gookit
-// C256 downgrade when false. cells == 1 returns only the first stop. Returns nil when fewer
+// per cell, honoring the package-level TrueColor flag: a truecolor escape when true, the
+// closest 256 color when false. cells == 1 returns only the first stop. Returns nil when fewer
 // than two stops resolve to a valid color; the caller falls back to a single collapsed color
 // per the gradient-invalid rule.
 func GradientCells(c Ansi, cells int, resolver String, isBackground bool, current *Set, parents []*Set) []Ansi {
@@ -463,30 +462,8 @@ func parseTrueColor(c Ansi) (colorful.Color, bool) {
 	return colorful.Color{R: float64(rgb.R) / 255.0, G: float64(rgb.G) / 255.0, B: float64(rgb.B) / 255.0}, true
 }
 
-// ansiFromColorful converts an interpolated HCL color to a ready-to-print ANSI code, honoring
-// the package-level TrueColor flag. The truecolor payload is built with strconv appends
-// rather than gookit's fmt.Sprintf path: one allocation per cell instead of four, on what
-// is the gradient hot path's dominant allocation site.
 func ansiFromColorful(c colorful.Color, isBackground bool) Ansi {
 	r, g, b := c.RGB255()
 
-	if !TrueColor {
-		return Ansi(color.RGB(r, g, b, isBackground).C256().String())
-	}
-
-	buf := make([]byte, 0, 16)
-
-	if isBackground {
-		buf = append(buf, "48;2;"...)
-	} else {
-		buf = append(buf, "38;2;"...)
-	}
-
-	buf = strconv.AppendUint(buf, uint64(r), 10)
-	buf = append(buf, ';')
-	buf = strconv.AppendUint(buf, uint64(g), 10)
-	buf = append(buf, ';')
-	buf = strconv.AppendUint(buf, uint64(b), 10)
-
-	return Ansi(buf)
+	return RGB{R: r, G: g, B: b}.toAnsi(isBackground)
 }

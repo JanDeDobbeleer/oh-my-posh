@@ -35,11 +35,7 @@ func TestResolveChannel(t *testing.T) {
 	}{
 		{Case: "hex", Source: "#FF00AA", Expected: &color.RGB{R: 0xFF, G: 0x00, B: 0xAA}, ExpectedOK: true},
 		{Case: "hex lowercase", Source: "#00ff00", Expected: &color.RGB{R: 0, G: 255, B: 0}, ExpectedOK: true},
-		// gookit's color.HexToRgb — the parser the ANSI writer ultimately
-		// reaches through color.HEX — accepts a 3-digit shorthand, an 8-digit
-		// 0x-prefixed value, and is case-insensitive; hexToRGB has to accept
-		// exactly the same set, or a color the terminal painted is dropped
-		// from the SVG. Six bundled themes write #fff/#FFF/#000.
+		// The ANSI writer accepts these too; six bundled themes write #fff/#FFF/#000.
 		{Case: "hex shorthand", Source: "#FFF", Expected: &color.RGB{R: 0xFF, G: 0xFF, B: 0xFF}, ExpectedOK: true},
 		{Case: "hex shorthand lowercase", Source: "#0a8", Expected: &color.RGB{R: 0x00, G: 0xAA, B: 0x88}, ExpectedOK: true},
 		{Case: "hex 0x prefixed", Source: "#0xad99c0", Expected: &color.RGB{R: 0xAD, G: 0x99, B: 0xC0}, ExpectedOK: true},

@@ -15,6 +15,7 @@ const (
 	paletteWhite          = "p:white"
 	paletteYellow         = "p:yellow"
 	backgroundTransparent = "transparent"
+	cutoutChevron         = "<transparent,background>\ue0b0</>"
 
 	// Mirror segment option keys locally rather than importing segments,
 	// which drags its full transitive dep tree into the wasm build.
@@ -98,7 +99,7 @@ func Default(configError error) *Config {
 					{
 						Type:            STATUS,
 						Style:           Diamond,
-						LeadingDiamond:  "<transparent,background>\ue0b0</>",
+						LeadingDiamond:  cutoutChevron,
 						TrailingDiamond: "\ue0b4",
 						Foreground:      paletteWhite,
 						Background:      paletteBlue,
@@ -186,7 +187,7 @@ func Default(configError error) *Config {
 			{
 				Type:            AWS,
 				Style:           Diamond,
-				LeadingDiamond:  "\ue0b0",
+				LeadingDiamond:  cutoutChevron,
 				TrailingDiamond: "\ue0b4",
 				Foreground:      paletteWhite,
 				Background:      paletteOrange,
@@ -199,7 +200,7 @@ func Default(configError error) *Config {
 			{
 				Type:            AZ,
 				Style:           Diamond,
-				LeadingDiamond:  "\ue0b0",
+				LeadingDiamond:  cutoutChevron,
 				TrailingDiamond: "\ue0b4",
 				Foreground:      paletteWhite,
 				Background:      paletteBlue,

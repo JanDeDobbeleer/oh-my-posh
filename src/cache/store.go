@@ -1,9 +1,11 @@
 package cache
 
 import (
+	"bytes"
 	"encoding/gob"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -101,10 +103,8 @@ func (s Store) init(filePath string, persist bool) {
 		store.mtime = info.ModTime()
 	}
 
-	var list maps.Simple[*Entry[any]]
-
-	dec := gob.NewDecoder(reader)
-	if err := dec.Decode(&list); err != nil {
+	list, err := decodeEntries(reader)
+	if err != nil {
 		log.Error(err)
 		// If gob decoding fails, the cache file might be from the old format
 		// Set dirty to true so we recreate it in gob format
@@ -121,6 +121,27 @@ func (s Store) init(filePath string, persist bool) {
 		log.Debugf("(%s) loading %s", string(s), key)
 		store.cache.Set(key, entry)
 	}
+}
+
+func decodeEntries(reader io.Reader) (maps.Simple[*Entry[any]], error) {
+	data, err := io.ReadAll(reader)
+	if err != nil {
+		return nil, err
+	}
+
+	var list maps.Simple[*Entry[any]]
+	if err := gob.NewDecoder(bytes.NewReader(data)).Decode(&list); err == nil {
+		return list, nil
+	}
+
+	// A session that started before Snapshot existed has the template data and its
+	// segments directly in the store. Losing it would also lose the session's config.
+	RegisterTypes()
+
+	list = nil
+	err = gob.NewDecoder(bytes.NewReader(data)).Decode(&list)
+
+	return list, err
 }
 
 // Updates the modification time if older than 1 hour, preventing stale
@@ -168,10 +189,8 @@ func (s Store) Refresh() {
 
 	defer reader.Close()
 
-	var list maps.Simple[*Entry[any]]
-
-	dec := gob.NewDecoder(reader)
-	if err := dec.Decode(&list); err != nil {
+	list, err := decodeEntries(reader)
+	if err != nil {
 		log.Error(err)
 		return
 	}

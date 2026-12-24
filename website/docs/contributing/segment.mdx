@@ -78,19 +78,9 @@ func (n *NewFeature) Template() string {
 
 ## Step 2: Register Your Segment
 
-Edit `src/config/segment_types.go` to register your new segment:
-
-### Add Gob Registration
-
-In the `init()` function, add your segment to the gob registry (maintain alphabetical order):
-
-```go
-gob.Register(&segments.NewFeature{})
-```
-
 ### Add Segment Constant
 
-Add a constant for your segment type (maintain alphabetical order):
+Edit `src/config/segment_types.go` to add a constant for your segment type (maintain alphabetical order):
 
 ```go
 // NEWFEATURE displays new feature information
@@ -99,7 +89,7 @@ NEWFEATURE SegmentType = "new-feature"
 
 ### Add to Segments Map
 
-Register your segment in the `Segments` map (maintain alphabetical order):
+Edit `src/config/segment_registry.go` to register your segment in the `Segments` map (maintain alphabetical order):
 
 ```go
 NEWFEATURE: func() SegmentWriter { return &segments.NewFeature{} },

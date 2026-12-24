@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"text/template"
 	"text/template/parse"
 	"unicode"
@@ -106,20 +107,62 @@ func parsedTemplate(text *Text) (*template.Template, error) {
 	// Cache miss: patch the raw template into its executable form.
 	text.patchTemplate()
 
-	// Parse into a fresh template with the func map matching this render's trust
-	// level. missingkey=zero makes a missing map key a typed nil, which
-	// escapeActionValue renders as <no value> instead of failing on an invalid
-	// reflect.Value. The visible output matches the default option.
-	tmpl, err := template.New("cache").Funcs(funcMap(text.trusted)).Option("missingkey=zero").Parse(text.template)
+	tmpl, err := parseTemplate(text)
+	if err != nil {
+		return nil, err
+	}
+
+	// Store; if another goroutine already stored an equivalent template, use theirs.
+	actual, _ := parsedTemplates.LoadOrStore(key, tmpl)
+	return actual.(*template.Template), nil
+}
+
+var (
+	trustedBase    = sync.OnceValue(func() *template.Template { return newBaseTemplate(true) })
+	restrictedBase = sync.OnceValue(func() *template.Template { return newBaseTemplate(false) })
+)
+
+// missingkey=zero makes a missing map key a typed nil, which escapeActionValue
+// renders as <no value> instead of failing on an invalid reflect.Value. The
+// visible output matches the default option.
+func newBaseTemplate(trusted bool) *template.Template {
+	return template.New("cache").Funcs(funcMap(trusted)).Option("missingkey=zero")
+}
+
+// parseTemplate shares one base per trust level, because registering the func
+// map costs far more than parsing a template. Templates created from the same
+// base also share their named templates, so a text that declares or invokes one
+// needs a base of its own.
+func parseTemplate(text *Text) (*template.Template, error) {
+	if mayUseNamedTemplates(text.template) {
+		tmpl, err := newBaseTemplate(text.trusted).Parse(text.template)
+		if err != nil {
+			return nil, err
+		}
+
+		escapePrintActions(tmpl.Templates()...)
+
+		return tmpl, nil
+	}
+
+	base := restrictedBase
+	if text.trusted {
+		base = trustedBase
+	}
+
+	tmpl, err := base().New("cache").Parse(text.template)
 	if err != nil {
 		return nil, err
 	}
 
 	escapePrintActions(tmpl)
 
-	// Store; if another goroutine already stored an equivalent template, use theirs.
-	actual, _ := parsedTemplates.LoadOrStore(key, tmpl)
-	return actual.(*template.Template), nil
+	return tmpl, nil
+}
+
+// A match outside an action only costs the text its own base.
+func mayUseNamedTemplates(text string) bool {
+	return strings.Contains(text, "define") || strings.Contains(text, "block") || strings.Contains(text, "template")
 }
 
 // escapePrintActions appends escapeActionValue to every print action's
@@ -128,8 +171,8 @@ func parsedTemplate(text *Text) (*template.Template, error) {
 // boundary between user-authored markup and attacker-influenceable data
 // (branch names, manifest fields, folder names): without it both land in the
 // writer as indistinguishable text and data can forge anchors.
-func escapePrintActions(tmpl *template.Template) {
-	for _, t := range tmpl.Templates() {
+func escapePrintActions(templates ...*template.Template) {
+	for _, t := range templates {
 		if t.Tree == nil {
 			continue
 		}

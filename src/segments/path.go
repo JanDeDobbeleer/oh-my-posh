@@ -342,7 +342,7 @@ func (pt *Path) getMixedPath() string {
 
 	for i, n := 0, len(folders); i < n; i++ {
 		folderName := folders[i].Name
-		if len(folderName) > threshold && i != n-1 && !folders[i].Display {
+		if utf8.RuneCountInString(folderName) > threshold && i != n-1 && !folders[i].Display {
 			elements = append(elements, folderIcon)
 			continue
 		}
@@ -486,9 +486,9 @@ func (pt *Path) getUniqueLettersPath(maxWidth int) string {
 	folderNames := folders.List()
 
 	usePowerlevelStyle := func(root, relative string) bool {
-		length := len(root) + len(relative)
+		length := utf8.RuneCountInString(root) + utf8.RuneCountInString(relative)
 		if !pt.endWithSeparator(root) {
-			length += len(separator)
+			length += utf8.RuneCountInString(separator)
 		}
 		return length <= maxWidth
 	}
@@ -520,7 +520,9 @@ func (pt *Path) getUniqueLettersPath(maxWidth int) string {
 			if letter == folderName {
 				break
 			}
-			letter += folderName[len(letter) : len(letter)+1]
+
+			_, size := utf8.DecodeRuneInString(folderName[len(letter):])
+			letter = folderName[:len(letter)+size]
 		}
 
 		letters[letter] = true
@@ -854,7 +856,13 @@ func (pt *Path) replaceMappedLocations(inputPath string) (string, string) {
 		}
 
 		value := pt.mappedLocations[key]
-		overflow := relative[len(keyRelative):]
+
+		// skip characters, not bytes: the key is in lowercase, which can change the size of a letter (U+0130)
+		overflow := relative
+		for range utf8.RuneCountInString(keyRelative) {
+			_, size := utf8.DecodeRuneInString(overflow)
+			overflow = overflow[size:]
+		}
 
 		// exactly match the full path
 		if overflow == "" {

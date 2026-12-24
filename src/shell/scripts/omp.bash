@@ -17,10 +17,12 @@ _omp_pipestatus=0
 _omp_executable=::OMP::
 
 _omp_cursor_positioning=0
-_omp_ftcs_marks=0
+_omp_ftcs_marks=''
 
-# start timer on command start
-PS0='${_omp_start_time:0:$((_omp_start_time="$(_omp_milliseconds)",0))}$(_omp_ftcs_command_start)'
+# start timer on command start, calling a function would fork a subshell for every command.
+# EPOCHREALTIME has a locale-dependent decimal separator, strip anything but the digits.
+# The +0 keeps the arithmetic valid without EPOCHREALTIME, bash discards the command on an error
+PS0='${_omp_start_time:0:$((_omp_start_time=${EPOCHREALTIME//[^0-9]/}+0,0))}${_omp_ftcs_marks:+$(_omp_ftcs_command_start)}'
 
 if [[ ! ${_omp_secondary_prompt+x} ]]; then
     _omp_secondary_prompt=$(
@@ -50,19 +52,6 @@ function _omp_set_cursor_position() {
     export POSH_CURSOR_COLUMN=${COL}
 }
 
-function _omp_milliseconds() {
-    if ((BASH_VERSINFO[0] >= 5)); then
-        # EPOCHREALTIME is epoch time with microsecond precision and a
-        # locale-dependent decimal separator, strip anything but the digits
-        local epoch_micros=${EPOCHREALTIME//[!0-9]/}
-        echo $((epoch_micros / 1000))
-        return
-    fi
-
-    # EPOCHREALTIME requires bash 5.0 or newer
-    "$_omp_executable" get millis
-}
-
 # percent-encode $1, byte-wise, keeping RFC 3986 unreserved characters literal
 function _omp_urlencode() {
     local LC_ALL=C
@@ -83,10 +72,6 @@ function _omp_urlencode() {
 }
 
 function _omp_ftcs_command_start() {
-    if [[ $_omp_ftcs_marks != 1 ]]; then
-        return
-    fi
-
     # the command comes from history: format is "  501  command", or
     # "  501* command" when the entry was modified; commands are missing
     # entirely when history is off or HISTCONTROL ignores them
@@ -100,7 +85,9 @@ function _omp_ftcs_command_start() {
 
     if [[ -n $cmd ]]; then
         # advertise the command line via kitty's cmdline_url= extension
-        printf '\e]133;C;cmdline_url=%s\a' "$(_omp_urlencode "$cmd")"
+        printf '\e]133;C;cmdline_url='
+        _omp_urlencode "$cmd"
+        printf '\a'
         return
     fi
 
@@ -132,8 +119,7 @@ function _omp_get_primary() {
                 --execution-time="$_omp_execution_time" \
                 --job-count="$_omp_job_count" \
                 --stack-count="$_omp_stack_count" \
-                --terminal-width="${COLUMNS-0}" |
-                tr -d '\0'
+                --terminal-width="${COLUMNS-0}"
         )
     fi
     echo "${prompt@P}"
@@ -159,15 +145,14 @@ function _omp_hook() {
     fi
 
     _omp_stack_count=$((${#DIRSTACK[@]} - 1))
-    local _omp_jobs=()
-    _omp_jobs=($(jobs -p 2>/dev/null))
-    _omp_job_count=${#_omp_jobs[@]}
+    # the prompt escape counts jobs without forking a subshell, unlike $(jobs -p)
+    _omp_job_count='\j'
+    _omp_job_count=${_omp_job_count@P}
 
     _omp_execution_time=-1
     _omp_no_status=true
     if [[ $_omp_start_time ]]; then
-        local omp_now=$(_omp_milliseconds)
-        _omp_execution_time=$((omp_now - _omp_start_time))
+        _omp_execution_time=$(((${EPOCHREALTIME//[^0-9]/} - _omp_start_time) / 1000))
         _omp_no_status=false
     fi
     _omp_start_time=''

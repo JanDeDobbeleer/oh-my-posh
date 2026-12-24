@@ -1,4 +1,4 @@
-//go:build !js
+//go:build !js && !linux && !darwin && !windows
 
 package runtime
 
@@ -11,9 +11,8 @@ import (
 )
 
 // shellProcessName asks the OS for the parent process' name - the fallback
-// Shell() uses when no --shell flag was passed. Isolated here so the js/wasm
-// build (terminal_shell_js.go), which has no parent process to query, never
-// links gopsutil/process.
+// Shell() uses when no --shell flag was passed. The most used systems have
+// their own file, because importing gopsutil/process slows down every start.
 func (term *Terminal) shellProcessName() string {
 	pid := os.Getppid()
 	p, _ := process.NewProcess(int32(pid))

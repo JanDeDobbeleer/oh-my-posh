@@ -927,8 +927,10 @@ func TestSetGitHEADContextClean(t *testing.T) {
 		env.On("FileContent", "/rebase-apply/next").Return(tc.Step)
 		env.On("FileContent", "/rebase-apply/last").Return(tc.Total)
 		// merge
-		env.On("HasFilesInDir", "", "MERGE_MSG").Return(tc.Merge)
+		env.On("HasFilesInDir", "", "MERGE_HEAD").Return(tc.Merge)
 		env.On("FileContent", "/MERGE_MSG").Return(fmt.Sprintf("Merge %s into %s", tc.Theirs, tc.Ours))
+		// not a reftable
+		env.On("HasFilesInDir", "", "MERGE_MSG").Return(false)
 		// cherry pick
 		env.On("HasFilesInDir", "", "CHERRY_PICK_HEAD").Return(tc.CherryPick)
 		env.On("FileContent", "/CHERRY_PICK_HEAD").Return(tc.Theirs)
@@ -936,7 +938,7 @@ func TestSetGitHEADContextClean(t *testing.T) {
 		env.On("HasFilesInDir", "", "REVERT_HEAD").Return(tc.Revert)
 		env.On("FileContent", "/REVERT_HEAD").Return(tc.Theirs)
 		// sequencer
-		env.On("HasFilesInDir", "", "sequencer/todo").Return(tc.Sequencer)
+		env.On("HasFolder", "/sequencer").Return(tc.Sequencer)
 		env.On("FileContent", "/sequencer/todo").Return(tc.Theirs)
 
 		props := options.Map{
@@ -960,6 +962,155 @@ func TestSetGitHEADContextClean(t *testing.T) {
 
 		g.setHEADStatus()
 		assert.Equal(t, tc.Expected, g.HEAD.String(), tc.Case)
+	}
+}
+
+// TestGitOperationState runs the operations with the git CLI (skipped when git isn't on PATH), because only git
+// knows which files it leaves behind.
+func TestGitOperationState(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not found on PATH")
+	}
+
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+
+	commit := func(dir, file, content string) {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, file), []byte(content), 0o644))
+		runRealGit(t, dir, "add", ".")
+		runRealGit(t, dir, "commit", "-q", "-m", content)
+	}
+
+	repo := t.TempDir()
+	runRealGit(t, repo, "init", "-q", "-b", "main", ".")
+	runRealGit(t, repo, "config", "user.email", "test@example.com")
+	runRealGit(t, repo, "config", "user.name", "Test")
+	commit(repo, "file.txt", "base")
+	runRealGit(t, repo, "checkout", "-q", "-b", "topic")
+	commit(repo, "file.txt", "topic")
+	commit(repo, "other.txt", "no conflict")
+	runRealGit(t, repo, "checkout", "-q", "-b", "release", "main")
+	runRealGit(t, repo, "merge", "-q", "--no-ff", "--no-edit", "topic")
+	runRealGit(t, repo, "checkout", "-q", "main")
+	commit(repo, "file.txt", "main")
+
+	short := func(rev string) string {
+		return strings.TrimSpace(runRealGit(t, repo, "rev-parse", "--short=7", rev))
+	}
+
+	cases := []struct {
+		Case         string
+		Expected     string
+		Args         []string
+		Reftable     bool
+		LeftoverPick bool
+		Commit       bool
+		Merge        bool
+		CherryPick   bool
+		Revert       bool
+	}{
+		{Case: "merge", Args: []string{"merge", "topic"}, Expected: "merge branch topic into branch main", Merge: true},
+		{
+			Case:       "cherry-pick",
+			Args:       []string{"cherry-pick", "topic~1"},
+			Expected:   "pick commit " + short("topic~1") + " onto branch main",
+			CherryPick: true,
+		},
+		{
+			Case:       "cherry-pick of a merge",
+			Args:       []string{"cherry-pick", "-m1", "release"},
+			Expected:   "pick commit " + short("release") + " onto branch main",
+			CherryPick: true,
+		},
+		{
+			Case:       "cherry-pick sequence after a manual commit",
+			Args:       []string{"cherry-pick", "topic~1", "topic"},
+			Commit:     true,
+			Expected:   "pick commit " + short("topic") + " onto branch main",
+			CherryPick: true,
+		},
+		{
+			Case:     "revert sequence after a manual commit",
+			Args:     []string{"revert", "--no-edit", "topic~1", "topic"},
+			Commit:   true,
+			Expected: "revert commit " + short("topic") + " onto branch main",
+			Revert:   true,
+		},
+		{
+			Case:         "merge with a custom message after an abandoned cherry-pick sequence",
+			Args:         []string{"merge", "-m", "custom message", "topic"},
+			LeftoverPick: true,
+			Expected:     "branch main",
+			Merge:        true,
+		},
+		{
+			Case:       "cherry-pick sequence with reftable",
+			Args:       []string{"cherry-pick", "topic~1", "topic"},
+			Reftable:   true,
+			Expected:   "pick commit " + short("topic~1") + " onto branch main",
+			CherryPick: true,
+		},
+		{
+			Case:     "revert with reftable",
+			Args:     []string{"revert", "--no-edit", "main~1"},
+			Reftable: true,
+			Expected: "revert commit " + short("main~1") + " onto branch main",
+			Revert:   true,
+		},
+		{Case: "cherry-pick without a commit", Args: []string{"cherry-pick", "--no-commit", "topic"}, Expected: "branch main"},
+		{
+			Case:     "revert",
+			Args:     []string{"revert", "--no-edit", "main~1"},
+			Expected: "revert commit " + short("main~1") + " onto branch main",
+			Revert:   true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.Case, func(t *testing.T) {
+			dir := t.TempDir()
+			require.NoError(t, os.CopyFS(dir, os.DirFS(repo)))
+
+			if tc.Reftable {
+				if out, err := realGit(dir, "refs", "migrate", "--ref-format=reftable"); err != nil {
+					t.Skipf("git can't migrate to reftable: %s", out)
+				}
+			}
+
+			if tc.LeftoverPick {
+				_, _ = realGit(dir, "cherry-pick", "topic~1", "topic")
+				runRealGit(t, dir, "reset", "-q", "--hard")
+				require.DirExists(t, filepath.Join(dir, ".git", "sequencer"))
+			}
+
+			// a conflict makes git exit with an error
+			_, _ = realGit(dir, tc.Args...)
+
+			if tc.Commit {
+				commit(dir, "file.txt", "resolved")
+			}
+
+			env := &runtime.Terminal{}
+			env.Init(&runtime.Flags{PWD: dir})
+
+			g := &Git{}
+			g.Init(options.Map{
+				BranchIcon:     "branch ",
+				CommitIcon:     "commit ",
+				MergeIcon:      "merge ",
+				CherryPickIcon: "pick ",
+				RevertIcon:     "revert ",
+			}, env)
+			g.SetReferencedFields(template.RefSet{Fields: []string{"Merge"}, Analyzable: true})
+
+			require.True(t, g.Enabled())
+			assert.Equal(t, tc.Merge, g.Merge, "merge")
+			assert.Equal(t, tc.CherryPick, g.CherryPick, "cherry-pick")
+			assert.Equal(t, tc.Revert, g.Revert, "revert")
+			assert.Equal(t, tc.Expected, g.HEAD.String())
+		})
 	}
 }
 
@@ -2433,14 +2584,19 @@ func TestSetStatusNative(t *testing.T) {
 	assert.Equal(t, gExec.UpstreamGone, gNative.UpstreamGone)
 }
 
-func runRealGit(t *testing.T, dir string, args ...string) string {
-	t.Helper()
+func realGit(dir string, args ...string) (string, error) {
 	cmd := exec.CommandContext(context.Background(), "git", args...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "GIT_CONFIG_NOSYSTEM=1")
 	out, err := cmd.CombinedOutput()
+	return string(out), err
+}
+
+func runRealGit(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	out, err := realGit(dir, args...)
 	require.NoErrorf(t, err, "git %s failed: %s", strings.Join(args, " "), out)
-	return string(out)
+	return out
 }
 
 func realGitPath(t *testing.T, dir, arg string) string {

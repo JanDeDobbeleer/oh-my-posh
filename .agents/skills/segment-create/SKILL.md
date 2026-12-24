@@ -25,7 +25,7 @@ Keep every list sorted alphabetically.
 
 1. `src/segments/<id>.go` and `src/segments/<id>_test.go`.
 1. `src/config/segment_types.go`: add the constant `<ID> SegmentType = "<id>"`.
-1. `src/config/segment_registry.go`: add `gob.Register(&segments.<GoType>{})` to `init()` and
+1. `src/config/segment_registry.go`: add
    `<ID>: func() SegmentWriter { return &segments.<GoType>{} }` to `Segments`. A missing map
    entry fails silently at runtime: the segment never renders.
 1. `themes/schema.json`: add `<id>` to `definitions.segment.properties.type.enum` and an

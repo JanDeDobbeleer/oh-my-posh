@@ -1169,7 +1169,8 @@ func (g *Git) setHEADStatus() {
 	// merge
 	commitIcon := g.options.Markup(CommitIcon, "\uF417")
 
-	if g.hasGitFile("MERGE_MSG") {
+	// MERGE_MSG on its own is not a merge, git also writes it for a cherry-pick and a revert
+	if g.hasGitFile("MERGE_HEAD") {
 		g.Merge = true
 		icon := g.options.Markup(MergeIcon, "\uE727 ")
 		mergeContext := g.fileContent(g.mainSCMDir, "MERGE_MSG")
@@ -1214,7 +1215,7 @@ func (g *Git) setHEADStatus() {
 		return
 	}
 
-	if g.hasGitFile("sequencer/todo") {
+	if g.env.HasFolder(g.mainSCMDir + "/sequencer") {
 		todo := g.fileContent(g.mainSCMDir, "sequencer/todo")
 		matches := regex.FindNamedRegexMatch(`^(?P<action>p|pick|revert)\s+(?P<sha>\S+)`, todo)
 		if matches != nil && matches["sha"] != "" {

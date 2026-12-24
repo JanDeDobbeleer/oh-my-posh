@@ -12,7 +12,8 @@ func TestXonshFeatures(t *testing.T) {
 
 	want := `// these are the features
 @(_omp_executable) upgrade --auto
-@(_omp_executable) notice`
+@(_omp_executable) notice
+$RIGHT_PROMPT = _omp_get_right`
 
 	assert.Equal(t, want, got)
 }

@@ -162,6 +162,15 @@ func (cfg *Config) streamingEnabled(env runtime.Environment) bool {
 	return cfg.StreamingTimeout(env) > 0
 }
 
+func (cfg *Config) rpromptEnabled() bool {
+	// a reloaded config can gain a right prompt after the init script was sourced
+	if reload, _ := cache.Device.Get[bool](RELOAD); reload {
+		return true
+	}
+
+	return slices.ContainsFunc(cfg.Blocks, func(block *Block) bool { return block.Type == RPrompt })
+}
+
 func (cfg *Config) Features(env runtime.Environment) shell.Features {
 	var feats shell.Features
 
@@ -221,6 +230,11 @@ func (cfg *Config) Features(env runtime.Environment) shell.Features {
 		feats |= shell.Tooltips
 	}
 
+	if cfg.rpromptEnabled() {
+		log.Debug("rprompt enabled")
+		feats |= shell.RPrompt
+	}
+
 	if env.Shell() == shell.FISH && cfg.ITermFeatures != nil && cfg.ITermFeatures.Contains(terminal.PromptMark) {
 		log.Debug("prompt mark enabled")
 		feats |= shell.PromptMark
@@ -230,11 +244,6 @@ func (cfg *Config) Features(env runtime.Environment) shell.Features {
 		if (i == 0 && block.Newline) && cfg.EnableCursorPositioning {
 			log.Debug("cursor positioning enabled")
 			feats |= shell.CursorPositioning
-		}
-
-		if block.Type == RPrompt {
-			log.Debug("rprompt enabled")
-			feats |= shell.RPrompt
 		}
 
 		for _, segment := range block.Segments {

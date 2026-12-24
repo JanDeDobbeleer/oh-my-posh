@@ -147,6 +147,10 @@ func Full(cfg map[string]any) {
 	Tooltips(cfg)
 }
 
+func Streaming(cfg map[string]any) {
+	cfg["streaming"] = 100
+}
+
 // Colored appends a second text segment to the primary prompt block, rendering the
 // fixed marker "CLR" in foreground "#ff0000" on background "#0000ff", for asserting
 // rendered screen-cell colors.

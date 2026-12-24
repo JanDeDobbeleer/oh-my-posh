@@ -11,6 +11,7 @@ set --global _omp_cursor_positioning 0
 set --global _omp_ftcs_marks 0
 set --global _omp_transient_prompt 0
 set --global _omp_transient_rprompt 0
+set --global _omp_rprompt 0
 set --global _omp_prompt_mark 0
 
 set --global _omp_enable_streaming 0
@@ -555,7 +556,11 @@ function fish_right_prompt
     end
 
     set --global _omp_new_prompt 0
-    set --global _omp_current_rprompt (_omp_get_prompt right | string join '')
+    set --global _omp_current_rprompt ''
+
+    if test $_omp_rprompt = 1
+        set --global _omp_current_rprompt (_omp_get_prompt right | string join '')
+    end
 
     echo -n "$_omp_current_rprompt"
 end

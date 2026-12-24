@@ -269,6 +269,37 @@ func TestFeaturesTransientRightPrompt(t *testing.T) {
 	}
 }
 
+func TestFeaturesRPrompt(t *testing.T) {
+	cases := []struct {
+		Case          string
+		BlockType     BlockType
+		Reload        bool
+		ExpectedFeats shell.Features
+	}{
+		{Case: "right prompt", BlockType: RPrompt, ExpectedFeats: shell.RPrompt},
+		{Case: "no right prompt", BlockType: Prompt},
+		{Case: "no right prompt yet, live reload can add one", BlockType: Prompt, Reload: true, ExpectedFeats: shell.RPrompt},
+	}
+
+	for _, tc := range cases {
+		cache.Device.Set(RELOAD, tc.Reload, cache.INFINITE)
+
+		env := &mock.Environment{}
+		env.On("Shell").Return(shell.ZSH)
+		env.On("Getenv", "POSH_STREAMING").Return("")
+
+		cfg := &Config{
+			Blocks:  []*Block{{Type: tc.BlockType}},
+			Upgrade: &upgrade.Config{},
+		}
+
+		got := cfg.Features(env)
+		assert.Equal(t, tc.ExpectedFeats, got, tc.Case)
+
+		cache.Device.DeleteAll()
+	}
+}
+
 func TestFeaturesVIMode(t *testing.T) {
 	cases := []struct {
 		Case          string

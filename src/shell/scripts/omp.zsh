@@ -16,6 +16,7 @@ zmodload zsh/datetime 2>/dev/null
 
 _omp_cursor_positioning=0
 _omp_ftcs_marks=0
+_omp_rprompt=0
 
 # Preserve the fd if the script is re-sourced mid-session.
 _omp_stream_fd=${_omp_stream_fd:--1}
@@ -450,7 +451,10 @@ function _omp_precmd() {
   # === STREAMING PATH ===
   if [[ $_omp_enable_streaming -eq 1 ]]; then
     # set RPROMPT synchronously (records only carry the primary prompt)
-    RPROMPT=$(_omp_get_prompt right)
+    RPROMPT=''
+    if [[ $_omp_rprompt == 1 ]]; then
+      RPROMPT=$(_omp_get_prompt right)
+    fi
 
     # serve daemon: persistent process, no spawn per prompt. After three
     # failures the daemon is left alone for the session and every prompt

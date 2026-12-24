@@ -13,6 +13,8 @@ func (f Features) Nu() Code {
 	switch f {
 	case Transient:
 		return `$env.TRANSIENT_PROMPT_COMMAND = {|| _omp_transient }`
+	case RPrompt:
+		return `$env.PROMPT_COMMAND_RIGHT = {|| _omp_get_prompt right }`
 	case Upgrade:
 		return "^$_omp_executable upgrade --auto"
 	case Notice:
@@ -21,7 +23,7 @@ func (f Features) Nu() Code {
 		return enableVIMode
 	case Streaming:
 		return `if ('POSH_DISABLE_STREAMING' not-in $env) { _omp_enable_streaming }`
-	case PromptMark, RPrompt, PoshGit, Azure, LineError, Jobs, Tooltips, FTCSMarks, CursorPositioning, Async, KeyHandlers:
+	case PromptMark, PoshGit, Azure, LineError, Jobs, Tooltips, FTCSMarks, CursorPositioning, Async, KeyHandlers:
 		fallthrough
 	default:
 		return ""

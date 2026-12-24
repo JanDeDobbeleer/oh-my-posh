@@ -3,6 +3,7 @@ package gitstatus
 import (
 	"bytes"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -72,12 +73,10 @@ func scanWorktree(opts Options, idx *gitIndex, indexModTime time.Time, untracked
 		caseInsensitive: runtime.GOOS == goosWindows || runtime.GOOS == "darwin",
 	}
 
-	unmergedStages := map[string]int{}
-
 	for i := range idx.Entries {
 		e := &idx.Entries[i]
 		if e.Stage != 0 {
-			unmergedStages[e.Name] |= 1 << e.Stage
+			s.unmerged[e.Name] = true
 			continue
 		}
 		s.entries[e.Name] = &indexEntryRef{entry: e}
@@ -97,14 +96,9 @@ func scanWorktree(opts Options, idx *gitIndex, indexModTime time.Time, untracked
 		sort.Strings(s.lowerSortedPaths)
 	}
 
-	for name, stages := range unmergedStages {
-		s.unmerged[name] = true
-		s.unmergedSorted = append(s.unmergedSorted, name)
-		staging, working := conflictXY(stages)
-		addCode(&result.Staging, staging)
-		addCode(&result.Working, working)
-	}
-	sort.Strings(s.unmergedSorted)
+	s.unmergedSorted = slices.Sorted(maps.Keys(s.unmerged))
+	result.Staging.Unmerged = len(s.unmerged)
+	result.Working.Unmerged = len(s.unmerged)
 
 	if !statInWalk {
 		s.statTrackedEntries()

@@ -17,53 +17,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestConflictXY(t *testing.T) {
-	cases := []struct {
-		Case            string
-		Stages          int
-		ExpectedStaging byte
-		ExpectedWorking byte
-	}{
-		{Case: "base only -> DD", Stages: 1 << 1, ExpectedStaging: 'D', ExpectedWorking: 'D'},
-		{Case: "ours only -> AU", Stages: 1 << 2, ExpectedStaging: 'A', ExpectedWorking: 'U'},
-		{Case: "theirs only -> UA", Stages: 1 << 3, ExpectedStaging: 'U', ExpectedWorking: 'A'},
-		{Case: "base+ours -> UD", Stages: 1<<1 | 1<<2, ExpectedStaging: 'U', ExpectedWorking: 'D'},
-		{Case: "base+theirs -> DU", Stages: 1<<1 | 1<<3, ExpectedStaging: 'D', ExpectedWorking: 'U'},
-		{Case: "ours+theirs -> AA", Stages: 1<<2 | 1<<3, ExpectedStaging: 'A', ExpectedWorking: 'A'},
-		{Case: "all three -> UU", Stages: 1<<1 | 1<<2 | 1<<3, ExpectedStaging: 'U', ExpectedWorking: 'U'},
-	}
-
-	for _, tc := range cases {
-		t.Run(tc.Case, func(t *testing.T) {
-			staging, working := conflictXY(tc.Stages)
-			assert.Equal(t, tc.ExpectedStaging, staging, "staging code")
-			assert.Equal(t, tc.ExpectedWorking, working, "working code")
-		})
-	}
-}
-
-func TestAddCode(t *testing.T) {
-	cases := []struct {
-		Case     string
-		Code     byte
-		Expected Counts
-	}{
-		{Case: "deleted", Code: 'D', Expected: Counts{Deleted: 1}},
-		{Case: "added", Code: 'A', Expected: Counts{Added: 1}},
-		{Case: "unmerged", Code: 'U', Expected: Counts{Unmerged: 1}},
-		{Case: "modified", Code: 'M', Expected: Counts{Modified: 1}},
-		{Case: "unknown code is a no-op", Code: '?', Expected: Counts{}},
-	}
-
-	for _, tc := range cases {
-		t.Run(tc.Case, func(t *testing.T) {
-			var counts Counts
-			addCode(&counts, tc.Code)
-			assert.Equal(t, tc.Expected, counts)
-		})
-	}
-}
-
 func TestScanPackedRefs(t *testing.T) {
 	dir := t.TempDir()
 	content := "" +

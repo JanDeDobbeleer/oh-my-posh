@@ -157,10 +157,10 @@ func wrapMarkupAware(fm map[string]any) template.FuncMap {
 	return template.FuncMap(fm)
 }
 
-func baseFuncMap() map[string]any {
+func baseFuncMap(sprigFuncs template.FuncMap) map[string]any {
 	fm := localFuncMap()
 
-	for key, fun := range sprig.TxtFuncMap() {
+	for key, fun := range sprigFuncs {
 		if dangerousFuncs[key] {
 			continue
 		}
@@ -174,14 +174,14 @@ func baseFuncMap() map[string]any {
 }
 
 var sharedFuncMap = sync.OnceValue(func() template.FuncMap {
-	fm := baseFuncMap()
+	sprigFuncs := sprig.TxtFuncMap()
+	fm := baseFuncMap(sprigFuncs)
 
 	fm["cmd"] = cmd
 	fm["readFile"] = readFile
 	fm["stat"] = stat
 	fm["glob"] = glob
 
-	sprigFuncs := sprig.TxtFuncMap()
 	for name := range dangerousFuncs {
 		if fn, ok := sprigFuncs[name]; ok {
 			fm[name] = fn

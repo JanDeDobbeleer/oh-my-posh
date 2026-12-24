@@ -17,6 +17,8 @@ func (f Features) Zsh() Code {
 		return "_omp_create_widget zle-line-init _omp_zle-line-init"
 	case FTCSMarks:
 		return unixFTCSMarks
+	case RPrompt:
+		return "_omp_rprompt=1"
 	case Upgrade:
 		return unixUpgrade
 	case Notice:
@@ -25,7 +27,7 @@ func (f Features) Zsh() Code {
 		return "if [[ ! -v POSH_DISABLE_STREAMING ]]; then _omp_enable_streaming=1; fi"
 	case VIMode:
 		return enableVIMode
-	case PromptMark, RPrompt, PoshGit, Azure, LineError, Jobs, Async, KeyHandlers:
+	case PromptMark, PoshGit, Azure, LineError, Jobs, Async, KeyHandlers:
 		fallthrough
 	default:
 		return ""

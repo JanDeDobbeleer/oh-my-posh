@@ -46,4 +46,4 @@ def _omp_get_right():
 $PROMPT = _omp_get_primary
 # When the primary prompt has multiple lines, the right prompt is always displayed on the first line, which is inconsistent with other supported shells.
 # The behavior is controlled by Xonsh, and there is no way to change it.
-$RIGHT_PROMPT = _omp_get_right
+$RIGHT_PROMPT = ''

@@ -15,6 +15,8 @@ func (f Features) Fish() Code {
 		return "set --global _omp_transient_prompt 1"
 	case TransientRPrompt:
 		return "set --global _omp_transient_rprompt 1"
+	case RPrompt:
+		return "set --global _omp_rprompt 1"
 	case CursorPositioning:
 		return "set --global _omp_cursor_positioning 1"
 	case FTCSMarks:
@@ -31,7 +33,7 @@ func (f Features) Fish() Code {
 		return unixNotice
 	case VIMode:
 		return enableVIMode
-	case RPrompt, PoshGit, Azure, LineError, Jobs, Async, KeyHandlers:
+	case PoshGit, Azure, LineError, Jobs, Async, KeyHandlers:
 		fallthrough
 	default:
 		return ""

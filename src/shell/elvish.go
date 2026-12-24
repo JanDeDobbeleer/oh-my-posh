@@ -23,7 +23,9 @@ func (f Features) Elvish() Code {
 		return "$_omp_executable upgrade --auto"
 	case Notice:
 		return "$_omp_executable notice"
-	case PromptMark, RPrompt, PoshGit, Azure, LineError, Jobs, CursorPositioning, Tooltips, Transient, FTCSMarks, Async, Streaming, KeyHandlers, VIMode:
+	case RPrompt:
+		return "set _omp_rprompt = $true"
+	case PromptMark, PoshGit, Azure, LineError, Jobs, CursorPositioning, Tooltips, Transient, FTCSMarks, Async, Streaming, KeyHandlers, VIMode:
 		fallthrough
 	default:
 		return ""

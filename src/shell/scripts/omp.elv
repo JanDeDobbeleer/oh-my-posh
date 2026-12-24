@@ -11,6 +11,8 @@ var _omp_no_status = 1
 var _omp_execution_time = -1
 var _omp_terminal_width = ($_omp_executable get width)
 
+var _omp_rprompt = $false
+
 # A flag to simulate a mutex.
 var _omp_primary_ready = $false
 
@@ -79,7 +81,9 @@ set edit:rprompt = {||
         }
     }
 
-    _omp_get_prompt right
+    if $_omp_rprompt {
+        _omp_get_prompt right
+    }
 
     # A "prompt rendering period" ends.
     set _omp_primary_ready = $false

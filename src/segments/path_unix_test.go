@@ -87,6 +87,14 @@ var testAgnosterPathStyleCases = []testAgnosterPathStyleCase{
 	},
 	{
 		Style:               Unique,
+		Expected:            "~ > \u00e9 > \u00e9\u00e0 > man",
+		HomePath:            homeDir,
+		Pwd:                 homeDir + "/\u00e9\u00e8/\u00e9\u00e0/man",
+		PathSeparator:       "/",
+		FolderSeparatorIcon: " > ",
+	},
+	{
+		Style:               Unique,
 		Expected:            "a",
 		HomePath:            homeDir,
 		Pwd:                 "/ab",
@@ -129,6 +137,15 @@ var testAgnosterPathStyleCases = []testAgnosterPathStyleCase{
 		PathSeparator:       "/",
 		FolderSeparatorIcon: "/",
 		MaxWidth:            50,
+	},
+	{
+		Style:               Powerlevel,
+		Expected:            "\u00e9\u00e8 \ue0b1 \u00e9\u00e0 \ue0b1 man",
+		HomePath:            homeDir,
+		Pwd:                 "/\u00e9\u00e8/\u00e9\u00e0/man",
+		PathSeparator:       "/",
+		FolderSeparatorIcon: " \ue0b1 ",
+		MaxWidth:            13,
 	},
 	{
 		Style:               Powerlevel,
@@ -267,6 +284,14 @@ var testAgnosterPathStyleCases = []testAgnosterPathStyleCase{
 		Expected:            "usr > foo > bar > .. > man",
 		HomePath:            homeDir,
 		Pwd:                 "/usr/foo/bar/foobar/man",
+		PathSeparator:       "/",
+		FolderSeparatorIcon: " > ",
+	},
+	{
+		Style:               Mixed,
+		Expected:            "usr > \u00e9\u00e8\u00e0 > .. > man",
+		HomePath:            homeDir,
+		Pwd:                 "/usr/\u00e9\u00e8\u00e0/whatever/man",
 		PathSeparator:       "/",
 		FolderSeparatorIcon: " > ",
 	},
@@ -652,6 +677,9 @@ var testFullPathCustomMappedLocationsCases = []testFullPathCustomMappedLocations
 	{Pwd: homeDir + abcd, MappedLocations: map[string]string{"~/a/b": "#"}, Expected: "#/c/d"},
 	{Pwd: "/a" + homeDir + "/b/c/d", MappedLocations: map[string]string{"/a~": "#"}, Expected: "/a" + homeDir + "/b/c/d"},
 	{Pwd: homeDir + abcd, MappedLocations: map[string]string{"/a/b": "#"}, Expected: homeDir + abcd},
+	// letters that take a different number of bytes in lowercase
+	{Pwd: "/a/\u0130b/c", MappedLocations: map[string]string{"/a/\u0130b": "#"}, Expected: "#/c"},
+	{Pwd: "/a/\u023ab", MappedLocations: map[string]string{"/a/\u023ab": "#"}, Expected: "#"},
 	// mapped_locations_regex_expand=false (default): only group 1's matched text is substituted
 	// literally, so a "$1" in the mapped value is NOT expanded.
 	{

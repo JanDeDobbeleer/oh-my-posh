@@ -3,6 +3,7 @@ package cache
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"sync"
 	"time"
 	"uuid"
@@ -48,6 +49,7 @@ func Init(shell string, options ...Option) {
 
 	sessionFileName := fmt.Sprintf("%s.%s.%s", shell, SessionID(), DeviceStore)
 	Session.init(sessionFileName, persist)
+	promptCountPath = filepath.Join(Path(), sessionFileName+".count")
 }
 
 func SessionID() string {

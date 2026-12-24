@@ -5,7 +5,6 @@ import (
 	"errors"
 	"reflect"
 	"sort"
-	"strconv"
 	"strings"
 	"sync"
 	"text/template"
@@ -58,47 +57,51 @@ func (t *renderer) release() {
 	renderPool.Put(t)
 }
 
-// Encodes the raw (unpatched) template text, the trust level (parsed
-// templates are bound to a func map at Parse time, so a trusted and a
-// restricted render of identical text must never share a cache entry), and,
-// when context is non-nil, the reflect.Type of the context so that two
-// different struct types whose patchTemplate output would differ (via
-// hasField) get separate cache entries. For map[string]any contexts the key
-// also includes the sorted exported key names, since patchTemplate output
-// depends on which keys are present.
-func templateCacheKey(rawText string, trusted bool, ctx any) string {
-	key := rawText + "\x00" + strconv.FormatBool(trusted)
+// Holds everything a parsed template depends on: the raw (unpatched) text, the
+// trust level (parsed templates are bound to a func map at Parse time, so a
+// trusted and a restricted render of identical text must never share a cache
+// entry), and what patchTemplate reads from the context (via hasField): its
+// type or, for a map[string]any, which exported keys are present.
+type templateKey struct {
+	contextType reflect.Type
+	text        string
+	mapKeys     string
+	trusted     bool
+}
 
-	if ctx == nil {
+func newTemplateKey(text *Text) templateKey {
+	key := templateKey{
+		contextType: reflect.TypeOf(text.context),
+		text:        text.template,
+		trusted:     text.trusted,
+	}
+
+	m, ok := text.context.(map[string]any)
+	if !ok {
 		return key
 	}
 
-	t := reflect.TypeOf(ctx)
-	if t.Kind() == reflect.Map {
-		if m, ok := ctx.(map[string]any); ok {
-			keys := make([]string, 0, len(m))
-			for k := range m {
-				if r, _ := utf8.DecodeRuneInString(k); unicode.IsUpper(r) {
-					keys = append(keys, k)
-				}
-			}
-			sort.Strings(keys)
-			return key + "\x00" + t.String() + "\x00" + strings.Join(keys, "\x01")
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		if r, _ := utf8.DecodeRuneInString(k); unicode.IsUpper(r) {
+			keys = append(keys, k)
 		}
 	}
 
-	return key + "\x00" + t.String()
+	sort.Strings(keys)
+	key.mapKeys = strings.Join(keys, "\x01")
+
+	return key
 }
 
 // The first call for a given key parses and stores it; subsequent calls
 // return the cached value. Concurrent first-renders of the same template
 // may both parse, but LoadOrStore ensures only one result is shared.
 func parsedTemplate(text *Text) (*template.Template, error) {
-	// Key on the raw, unpatched template text plus the trust level and context
-	// type so that cache hits can skip patchTemplate entirely: patching is only
-	// needed the first time a given (raw template, trust level, context type)
-	// combination is seen.
-	key := templateCacheKey(text.template, text.trusted, text.context)
+	// The key holds the raw template text, so that cache hits can skip
+	// patchTemplate entirely: patching is only needed the first time a given
+	// key is seen.
+	key := newTemplateKey(text)
 
 	if cached, ok := parsedTemplates.Load(key); ok {
 		return cached.(*template.Template), nil

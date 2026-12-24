@@ -114,3 +114,72 @@ func TestConcurrentFirstRenders(t *testing.T) {
 		})
 	}
 }
+
+func TestRenderSeparatesContextTypes(t *testing.T) {
+	initTemplates()
+
+	const text = "{{ .Folder }}"
+
+	// both types are called template.data
+	own := func() any {
+		type data struct{ Folder string }
+		return data{Folder: "own"}
+	}
+
+	inherited := func() any {
+		type data struct{ Name string }
+		return data{Name: "unused"}
+	}
+
+	Cache.Folder = "global"
+
+	cases := []struct {
+		Context  any
+		Case     string
+		Expected string
+	}{
+		{Case: "field on the context", Context: own(), Expected: "own"},
+		{Case: "field missing on a type with the same name", Context: inherited(), Expected: "global"},
+		{Case: "key in the map", Context: map[string]any{"Folder": "map"}, Expected: "map"},
+		{Case: "key missing in the map", Context: map[string]any{"Name": "unused"}, Expected: "global"},
+		{Case: "no context", Expected: "global"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.Case, func(t *testing.T) {
+			got, err := RenderTrusted(text, tc.Context)
+			require.NoError(t, err)
+			assert.Equal(t, tc.Expected, got)
+		})
+	}
+}
+
+func TestInitLimitsParsedTemplates(t *testing.T) {
+	cases := []struct {
+		Case      string
+		Templates int
+		Kept      bool
+	}{
+		{Case: "a config's templates survive to the next prompt", Templates: 50, Kept: true},
+		{Case: "dynamic templates do not pile up", Templates: parsedTemplatesLimit + 1},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.Case, func(t *testing.T) {
+			parsedTemplates.Clear()
+			t.Cleanup(parsedTemplates.Clear)
+
+			initTemplates()
+
+			for i := range tc.Templates {
+				_, err := RenderTrusted(fmt.Sprintf("%d {{ .Folder }}", i), nil)
+				require.NoError(t, err)
+			}
+
+			initTemplates()
+
+			_, kept := parsedTemplates.Load(newTemplateKey(&Text{template: "0 {{ .Folder }}", trusted: true}))
+			assert.Equal(t, tc.Kept, kept)
+		})
+	}
+}

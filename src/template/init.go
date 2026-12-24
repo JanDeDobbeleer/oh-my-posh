@@ -24,22 +24,21 @@ var (
 	knownFields sync.Map // keyed by reflect.Type → fieldSet (immutable once stored)
 	textPool    *generics.Pool[*Text]
 
-	// Keyed by a string encoding the raw (unpatched) template text and context
-	// type, so cache hits can skip patchTemplate entirely. Execute on a cached
-	// template is concurrency-safe; we never re-Parse it.
+	// Keyed by templateKey. Execute on a cached template is concurrency-safe;
+	// we never re-Parse it.
 	parsedTemplates sync.Map
 )
+
+// parsedTemplatesLimit is far more than a config needs. It bounds a long-lived
+// process (serve), as template text can be composed from runtime data, such as
+// folder names.
+const parsedTemplatesLimit = 512
 
 func Init(environment runtime.Environment, vars maps.Simple[any], aliases *maps.Config) {
 	env = environment
 	shell = env.Shell()
 
-	// Reset per-process caches so tests that call Init multiple times stay isolated. Clear, not
-	// a struct reassignment: the serve daemon calls Init once per prompt while segment goroutines
-	// abandoned by the previous cycle may still be mid-Load on these maps, and overwriting a live
-	// sync.Map is a data race that can end in a fatal runtime throw.
-	knownFields.Clear()
-	parsedTemplates.Clear()
+	limitParsedTemplates()
 
 	renderPool = generics.NewPool(func() *renderer {
 		return &renderer{
@@ -57,6 +56,22 @@ func Init(environment runtime.Environment, vars maps.Simple[any], aliases *maps.
 
 	refreshCache = false
 	loadCache(vars, aliases)
+}
+
+// limitParsedTemplates empties the cache rather than trimming it, as a parsed template only depends
+// on its key and gets parsed again when needed. Clear, not a struct reassignment: the serve daemon
+// calls Init once per prompt while segment goroutines abandoned by the previous cycle may still be
+// mid-Load on the map, and overwriting a live sync.Map is a data race that can end in a fatal
+// runtime throw.
+func limitParsedTemplates() {
+	count := 0
+	for range parsedTemplates.Range {
+		count++
+	}
+
+	if count > parsedTemplatesLimit {
+		parsedTemplates.Clear()
+	}
 }
 
 var refreshCache bool

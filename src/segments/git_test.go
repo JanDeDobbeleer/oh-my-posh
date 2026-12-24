@@ -1200,24 +1200,43 @@ func TestSetGitStatus(t *testing.T) {
 
 func TestGetStashContextZeroEntries(t *testing.T) {
 	cases := []struct {
+		Case         string
 		StashContent string
+		GitDir       string
+		HEAD         string
+		RevList      string
 		Expected     int
 	}{
-		{Expected: 0, StashContent: ""},
-		{Expected: 2, StashContent: "1\n2\n"},
-		{Expected: 4, StashContent: "1\n2\n3\n4\n\n"},
+		{Case: "unknown git directory", Expected: 0, StashContent: ""},
+		{Case: "two entries", Expected: 2, StashContent: "1\n2\n"},
+		{Case: "four entries", Expected: 4, StashContent: "1\n2\n3\n4\n\n"},
+		// the mock panics when git runs without a RevList
+		{Case: "no stash, git is not needed", Expected: 0, GitDir: "/repo/.git", HEAD: "ref: refs/heads/main\n"},
+		{Case: "reftable, only git can tell", Expected: 3, GitDir: "/repo/.git", HEAD: "ref: refs/heads/.invalid\n", RevList: "3\n"},
+		{Case: "reftable without a stash", Expected: 0, GitDir: "/repo/.git", HEAD: "ref: refs/heads/.invalid\n", RevList: "0\n"},
 	}
 	for _, tc := range cases {
-		env := new(mock.Environment)
-		env.On("FileContent", "/logs/refs/stash").Return(tc.StashContent)
+		t.Run(tc.Case, func(t *testing.T) {
+			env := new(mock.Environment)
+			env.On("FileContent", tc.GitDir+"/logs/refs/stash").Return(tc.StashContent)
+			env.On("FileContent", tc.GitDir+"/HEAD").Return(tc.HEAD)
 
-		g := &Git{
-			mainSCMDir: "",
-		}
-		g.Init(options.Map{}, env)
+			g := &Git{}
+			g.scmDir = tc.GitDir
+			g.mainSCMDir = tc.GitDir
+			g.Init(options.Map{}, env)
 
-		got := g.StashCount()
-		assert.Equal(t, tc.Expected, got)
+			if tc.GitDir != "" {
+				g.command = GITCOMMAND
+			}
+
+			if tc.RevList != "" {
+				env.MockGitCommand("", tc.RevList, "rev-list", "--walk-reflogs", "--ignore-missing", "--count", "refs/stash")
+			}
+
+			got := g.StashCount()
+			assert.Equal(t, tc.Expected, got)
+		})
 	}
 }
 

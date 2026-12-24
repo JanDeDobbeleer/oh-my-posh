@@ -1,9 +1,12 @@
 package segments
 
 import (
+	"github.com/jandedobbeleer/oh-my-posh/src/cache"
 	"github.com/jandedobbeleer/oh-my-posh/src/regex"
 	"github.com/jandedobbeleer/oh-my-posh/src/runtime"
 )
+
+const sshSessionCacheKey = "ssh_session"
 
 type Session struct {
 	Base
@@ -37,10 +40,18 @@ func (s *Session) activeSSHSession() bool {
 		return false
 	}
 
+	// a shell never changes how it was logged into
+	if sshSession, found := cache.Session.Get[bool](sshSessionCacheKey); found {
+		return sshSession
+	}
+
 	whoAmI, err := s.env.RunCommand("who", "am", "i")
 	if err != nil {
 		return false
 	}
 
-	return regex.MatchString(`\(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\)`, whoAmI)
+	sshSession := regex.MatchString(`\(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\)`, whoAmI)
+	cache.Session.Set(sshSessionCacheKey, sshSession, cache.INFINITE)
+
+	return sshSession
 }

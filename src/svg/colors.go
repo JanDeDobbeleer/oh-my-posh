@@ -5,8 +5,6 @@ import (
 	"strings"
 
 	"github.com/jandedobbeleer/oh-my-posh/src/color"
-
-	gookit "github.com/gookit/color"
 )
 
 // resolveChannel resolves one channel (background or foreground) of a Run to
@@ -93,9 +91,9 @@ func ResolveStaticRGB(source color.Ansi, isBackground bool, opts *Options) (*col
 // color.Defaults' private accent field, reachable through
 // color.String.ToAnsi(color.Accent, ...) — which always answers in full
 // truecolor for an accent regardless of color.TrueColor (see
-// color.Defaults.SetAccentColor building it via gookit's color.RGB) — so a
-// caller resolves it once through that and hands the result here, rather
-// than Options resolving "accent" itself from package state.
+// color.Defaults.SetAccentColor) — so a caller resolves it once through that
+// and hands the result here, rather than Options resolving "accent" itself
+// from package state.
 func ParseTrueColorSGR(ansi color.Ansi) (*color.RGB, bool) {
 	rgb, ok := color.ParseTrueColorRGB(ansi)
 	if !ok {
@@ -105,29 +103,18 @@ func ParseTrueColorSGR(ansi color.Ansi) (*color.RGB, bool) {
 	return &rgb, true
 }
 
-// hexToRGB parses the same `#`-prefixed color color.Defaults.ToAnsi ultimately
-// hands to gookit (see color/colors.go's `color.HEX(colorString,
-// isBackground)` call) by calling gookit's own color.HexToRgb directly,
-// rather than a transcription of its rules kept in sync by hand: commit
-// 86de20dd exists because that transcription had drifted — accepting only
-// the canonical #RRGGBB — and a color this parser rejects is not "no color"
-// but one the terminal actually painted and the SVG silently dropped:
-// resolveChannel reads a false here as "keep whatever was active", which
-// after a leading diamond is the segment's own background — text painted in
-// its own background color, invisible. Six bundled themes write 3-digit
-// shorthand (#fff/#FFF/#000) and rendered exactly that way before that fix:
-// cert, iterm2, montys, poshmon, uew, unicorn. Calling gookit's own parser
-// makes that parity structural instead of something a future edit here can
-// drift away from again; it also trims surrounding whitespace, which the
-// hand-rolled version never did, so a whitespace-padded hex the ANSI writer
-// already painted now renders here too instead of being dropped.
+// hexToRGB has to accept exactly what the ANSI writer accepts, so both use
+// color.HexToRGB. A color only this parser rejects is not "no color" but one
+// the terminal painted and the SVG drops: resolveChannel reads false as "keep
+// whatever was active", which after a leading diamond is the segment's own
+// background, making its text invisible.
 func hexToRGB(value string) (*color.RGB, bool) {
-	rgb := gookit.HexToRgb(value)
-	if len(rgb) != 3 {
+	rgb, ok := color.HexToRGB(value)
+	if !ok {
 		return nil, false
 	}
 
-	return &color.RGB{R: uint8(rgb[0]), G: uint8(rgb[1]), B: uint8(rgb[2])}, true
+	return &rgb, true
 }
 
 // namedRGB resolves an ansiColorCodes name (see color/colors.go's

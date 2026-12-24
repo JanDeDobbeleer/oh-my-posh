@@ -1,6 +1,7 @@
 package segments
 
 import (
+	"errors"
 	"fmt"
 	"testing"
 
@@ -92,7 +93,11 @@ func TestSessionSegmentTemplate(t *testing.T) {
 		},
 	}
 
+	t.Cleanup(func() { cache.Session.Delete(sshSessionCacheKey) })
+
 	for _, tc := range cases {
+		cache.Session.Delete(sshSessionCacheKey)
+
 		env := new(mock.Environment)
 		env.On("User").Return(tc.UserName)
 		env.On("GOOS").Return("burp")
@@ -126,5 +131,42 @@ func TestSessionSegmentTemplate(t *testing.T) {
 
 		_ = session.Enabled()
 		assert.Equal(t, tc.ExpectedString, renderTemplate(env, tc.Template, session), tc.Case)
+	}
+}
+
+func TestSessionAsksWhoOncePerSession(t *testing.T) {
+	cases := []struct {
+		Error    error
+		Case     string
+		WhoAmI   string
+		Calls    int
+		Expected bool
+	}{
+		{Case: "remote login", WhoAmI: "sascha   pts/1        2023-11-08 22:56 (89.246.1.1)", Calls: 1, Expected: true},
+		{Case: "local login", WhoAmI: "sascha   tty1         2023-11-08 22:56", Calls: 1},
+		{Case: "a failure is not an answer", Error: errors.New("who failed"), Calls: 3},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.Case, func(t *testing.T) {
+			cache.Session.Delete(sshSessionCacheKey)
+			t.Cleanup(func() { cache.Session.Delete(sshSessionCacheKey) })
+
+			env := new(mock.Environment)
+			env.On("Getenv", "SSH_CONNECTION").Return("")
+			env.On("Getenv", "SSH_CLIENT").Return("")
+			env.On("Platform").Return(runtime.UNKNOWN)
+			env.On("RunCommand", "who", []string{"am", "i"}).Return(tc.WhoAmI, tc.Error)
+
+			for range 3 {
+				session := &Session{}
+				session.Init(options.Map{}, env)
+
+				assert.True(t, session.Enabled())
+				assert.Equal(t, tc.Expected, session.SSHSession)
+			}
+
+			env.AssertNumberOfCalls(t, "RunCommand", tc.Calls)
+		})
 	}
 }

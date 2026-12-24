@@ -3,8 +3,7 @@
 //
 // It is a raster on purpose - Twitter, Slack, Discord, iMessage and the rest will not render an
 // SVG - so this is the one image on the site that cannot just be the inlined prompt. It composes
-// the same rendered default prompt the homepage shows (generated/hero.json, see
-// export_themes.mjs) onto a 1200x630 card and screenshots it through headless Chrome, which is
+// the rendered default prompt onto a 1200x630 card and screenshots it through headless Chrome, which is
 // what gets the real Victor Mono glyphs: an SVG drawn into a canvas cannot see the page's
 // @font-face, so the icons and powerline separators would fall back to a system font.
 //
@@ -19,9 +18,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { VICTOR_MONO } from '../font-metrics.mjs';
+import { renderSVG } from './wasm-renderer.mjs';
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const WEBSITE_DIR = join(__dirname, '..');
-const HERO = join(WEBSITE_DIR, 'generated', 'hero.json');
+const SEGMENT_DATA = join(WEBSITE_DIR, 'segment_data.json');
 const FONT = join(WEBSITE_DIR, 'static', 'fonts', 'VictorMono.ttf');
 const OUT = join(WEBSITE_DIR, 'static', 'img', 'og-image.png');
 
@@ -102,18 +104,21 @@ function buildHTML(svg, fontBase64) {
 `;
 }
 
-const hero = JSON.parse(readFileSync(HERO, 'utf8'));
-
-if (typeof hero.svg !== 'string' || !hero.svg) {
-  throw new Error(`${HERO} has no svg. Run \`npm run themes\` first.`);
-}
+const prompt = await renderSVG('', 'json', readFileSync(SEGMENT_DATA, 'utf8'), {
+  columns: 120,
+  fontFamily: VICTOR_MONO.FONT_FAMILY,
+  cellWidth: VICTOR_MONO.CELL_WIDTH,
+  lineHeight: VICTOR_MONO.LINE_HEIGHT,
+  fillAscent: VICTOR_MONO.FILL_ASCENT,
+  fillDescent: VICTOR_MONO.FILL_DESCENT,
+});
 
 const chrome = findChrome();
 const work = mkdtempSync(join(tmpdir(), 'omp-og-'));
 const page = join(work, 'card.html');
 
 try {
-  writeFileSync(page, buildHTML(hero.svg, readFileSync(FONT).toString('base64')));
+  writeFileSync(page, buildHTML(prompt, readFileSync(FONT).toString('base64')));
 
   execFileSync(chrome, [
     '--headless',
@@ -142,3 +147,6 @@ try {
 } finally {
   rmSync(work, { recursive: true, force: true });
 }
+
+// The wasm module's main() never returns, so its pending timers can hold the process open.
+process.exit(0);

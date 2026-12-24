@@ -19,42 +19,38 @@ type presenceAware interface {
 }
 
 type matcher interface {
-	key() any
+	position() int
+	key() string
 }
 
-type matchMap[T matcher] map[any]T
+// unmatched holds the overrides that are not merged yet. It is a slice because several of them can have the
+// same key, and because the ones without a match are added in config order.
+type unmatched[T matcher] []T
 
-func (mm *matchMap[T]) hasMatch(index int, m T) (T, bool) {
-	for _, item := range *mm {
-		if item.key() == index {
-			return item, true
-		}
+// take removes and returns the override for the base item at the given index: the first one that targets its
+// position, or else the first one without a position that has the same key.
+func (u *unmatched[T]) take(index int, base T) (T, bool) {
+	match := slices.IndexFunc(*u, func(override T) bool {
+		return override.position() == index+1
+	})
+
+	if match < 0 {
+		key := base.key()
+
+		match = slices.IndexFunc(*u, func(override T) bool {
+			return override.position() <= 0 && override.key() == key
+		})
 	}
 
-	match, OK := (*mm)[m.key()]
-	return match, OK
-}
-
-func (mm *matchMap[T]) add(m T) {
-	if *mm == nil {
-		*mm = make(matchMap[T])
+	if match < 0 {
+		var none T
+		return none, false
 	}
 
-	(*mm)[m.key()] = m
-}
+	override := (*u)[match]
+	*u = slices.Delete(*u, match, match+1)
 
-func (mm *matchMap[T]) remove(m T) {
-	delete(*mm, m.key())
-}
-
-func createMatchMap[T matcher](items []T) matchMap[T] {
-	mm := make(matchMap[T])
-	for _, item := range items {
-		if any(item) != nil {
-			mm.add(item)
-		}
-	}
-	return mm
+	return override, true
 }
 
 func (cfg *Config) merge(override *Config) error {
@@ -69,33 +65,27 @@ func (cfg *Config) merge(override *Config) error {
 		return err
 	}
 
-	overrideBlockMap := createMatchMap(override.Blocks)
+	overrideBlocks := unmatched[*Block](override.Blocks)
 
 	for i := range cfg.Blocks {
-		overrideBlock, exists := overrideBlockMap.hasMatch(i, cfg.Blocks[i])
+		overrideBlock, exists := overrideBlocks.take(i, cfg.Blocks[i])
 		if !exists {
 			continue
 		}
-
-		// remove the block from the override map so we don't match it again
-		overrideBlockMap.remove(overrideBlock)
 
 		err = merge(overrideBlock, cfg.Blocks[i], "Segments")
 		if err != nil {
 			return err
 		}
 
-		overrideSegmentMap := createMatchMap(overrideBlock.Segments)
+		overrideSegments := unmatched[*Segment](overrideBlock.Segments)
 
 		for k := range cfg.Blocks[i].Segments {
-			overrideSegment, exists := overrideSegmentMap.hasMatch(k, cfg.Blocks[i].Segments[k])
+			overrideSegment, exists := overrideSegments.take(k, cfg.Blocks[i].Segments[k])
 			if !exists {
 				log.Debugf("No matching segment found for %s in block %s", cfg.Blocks[i].Segments[k].Type, cfg.Blocks[i].Type)
 				continue
 			}
-
-			// remove the block from the override map so we don't match it again
-			overrideSegmentMap.remove(overrideSegment)
 
 			baseSegment := cfg.Blocks[i].Segments[k]
 
@@ -112,11 +102,14 @@ func (cfg *Config) merge(override *Config) error {
 		}
 
 		// add any remaining segments that were not matched
-		for _, segment := range overrideSegmentMap {
+		for _, segment := range overrideSegments {
 			log.Debugf("Adding segment %s to block %s", segment.Type, cfg.Blocks[i].Type)
 			cfg.Blocks[i].Segments = append(cfg.Blocks[i].Segments, segment)
 		}
 	}
+
+	// add any remaining blocks that were not matched
+	cfg.Blocks = append(cfg.Blocks, overrideBlocks...)
 
 	cfg.Extends = nextExtends
 	cfg.extended = true

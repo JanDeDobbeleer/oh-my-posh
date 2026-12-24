@@ -200,6 +200,13 @@ you can do so by specifying the `accent_color` key in your new configuration. Th
 To override segments and blocks, specify the block using the same `type` and `alignment` as the base configuration. You can then add or modify the segments
 within that block. Segments are matched by their `alias` or `type`, so you can add new segments or modify existing ones without affecting the rest of the configuration.
 
+When several blocks or segments match, they are paired in order: your second matching block overrides the second one in
+the base configuration. Blocks and segments without a match are added after the existing ones, in the order of your
+configuration. The base configuration does not need any blocks, for example when it only contains a `palette`.
+An `rprompt` block matches by `type` alone, whatever its `alignment`.
+
+The base configuration can extend another one as well. Your configuration then overrides the merged result of both.
+
 For more advanced use cases, you can also specify the index of the `block` or `segment` you want to override. This allows you to override `blocks` or `segments` at
 specific positions in the configuration. Be aware that the index is **1-based**, so the first `block` or `segment` has an index of `1`.
 

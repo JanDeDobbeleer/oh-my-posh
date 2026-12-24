@@ -35,9 +35,14 @@ type Block struct {
 	Index           int            `json:"index,omitempty" toml:"index,omitempty" yaml:"index,omitempty"`
 }
 
-func (b *Block) key() any {
-	if b.Index > 0 {
-		return b.Index - 1
+func (b *Block) position() int {
+	return b.Index
+}
+
+func (b *Block) key() string {
+	// alignment is optional for an rprompt and has no effect on it, and only one can be rendered
+	if b.Type == RPrompt {
+		return string(b.Type)
 	}
 
 	return fmt.Sprintf("%s-%s", b.Type, b.Alignment)

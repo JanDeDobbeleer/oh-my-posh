@@ -196,13 +196,8 @@ func (segment *Segment) Name() string {
 		return segment.name
 	}
 
-	name := segment.Alias
-	if name == "" {
-		name = text.Title(string(segment.Type))
-	}
-
-	segment.name = name
-	return name
+	segment.name = segment.key()
+	return segment.name
 }
 
 // Refresh executes the segment again without running the rest of the prompt. The resolved style
@@ -1013,10 +1008,15 @@ func (segment *Segment) evaluateNeeds() {
 	}
 }
 
-func (segment *Segment) key() any {
-	if segment.Index > 0 {
-		return segment.Index - 1
+func (segment *Segment) position() int {
+	return segment.Index
+}
+
+// key resolves the name without caching it, as merging can still set another alias.
+func (segment *Segment) key() string {
+	if segment.Alias != "" {
+		return segment.Alias
 	}
 
-	return segment.Name()
+	return text.Title(string(segment.Type))
 }

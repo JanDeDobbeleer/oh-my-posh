@@ -31,6 +31,7 @@ func TestLoadParity(t *testing.T) {
 		{Name: "dirty mix, untracked mode no", Setup: setupDirtyMix, UntrackedMode: "no"},
 		{Name: "merge conflict both modified (UU)", Setup: setupConflictUU},
 		{Name: "merge conflict both added (AA)", Setup: setupConflictAA},
+		{Name: "every kind of merge conflict", Setup: setupConflictKinds},
 		{Name: "detached HEAD", Setup: setupDetached},
 		{Name: "ahead and behind", Setup: setupAheadBehind},
 		{Name: "upstream gone", Setup: setupUpstreamGone},
@@ -299,6 +300,39 @@ func setupConflictAA(t *testing.T, dir string) {
 	runGit(t, dir, "commit", "-q", "-m", "main adds newfile")
 
 	runGitAllowFail(t, dir, "merge", "-q", "feature")
+}
+
+func setupConflictKinds(t *testing.T, dir string) {
+	for _, name := range []string{"both-modified", "deleted-by-them", "deleted-by-us", "renamed"} {
+		writeFile(t, dir, name, name+"\n")
+	}
+	runGit(t, dir, "add", ".")
+	runGit(t, dir, "commit", "-q", "-m", "base")
+
+	runGit(t, dir, "checkout", "-q", "-b", "feature")
+	writeFile(t, dir, "both-added", "feature\n")
+	writeFile(t, dir, "both-modified", "feature\n")
+	writeFile(t, dir, "deleted-by-us", "feature\n")
+	runGit(t, dir, "rm", "-q", "deleted-by-them")
+	runGit(t, dir, "mv", "renamed", "renamed-by-them")
+	runGit(t, dir, "add", ".")
+	runGit(t, dir, "commit", "-q", "-m", "feature")
+
+	runGit(t, dir, "checkout", "-q", "main")
+	writeFile(t, dir, "both-added", "main\n")
+	writeFile(t, dir, "both-modified", "main\n")
+	writeFile(t, dir, "deleted-by-them", "main\n")
+	runGit(t, dir, "rm", "-q", "deleted-by-us")
+	runGit(t, dir, "mv", "renamed", "renamed-by-us")
+	runGit(t, dir, "add", ".")
+	runGit(t, dir, "commit", "-q", "-m", "main")
+
+	runGitAllowFail(t, dir, "merge", "-q", "feature")
+
+	status := runGit(t, dir, "status", "--porcelain=2")
+	for _, kind := range []string{"DD", "AU", "UD", "UA", "DU", "AA", "UU"} {
+		require.Contains(t, status, "u "+kind+" ")
+	}
 }
 
 func setupFileToDir(t *testing.T, dir string) {

@@ -99,6 +99,9 @@ const (
 	BRANCHPREFIX = "ref: refs/heads/"
 	GITCOMMAND   = "git"
 
+	// what git writes to HEAD when the repository stores its refs in a reftable
+	reftableHEAD = "ref: refs/heads/.invalid"
+
 	trueStr = "true"
 	origin  = "origin"
 
@@ -375,6 +378,11 @@ func (g *Git) StashCount() int {
 	if stashContent := g.fileContent(g.scmDir, "logs/refs/stash"); stashContent != "" {
 		g.stashCount = strings.Count(stashContent, "\n") + 1 // +1: fileContent() trims
 		return g.stashCount
+	}
+
+	// without that file there is no stash, unless the repository keeps its reflogs in a reftable
+	if g.scmDir != "" && g.fileContent(g.mainSCMDir, "HEAD") != reftableHEAD {
+		return 0
 	}
 
 	stashCountStr := g.getGitCommandOutput("rev-list", "--walk-reflogs", "--ignore-missing", "--count", "refs/stash")
@@ -1266,7 +1274,7 @@ func (g *Git) updateHEADReference() {
 	log.Debug("HEADRef:", HEADRef)
 
 	// check if we are in a repo using reftables
-	if HEADRef == "ref: refs/heads/.invalid" {
+	if HEADRef == reftableHEAD {
 		log.Debug("repo is using reftables")
 
 		HEADRef = g.getGitCommandOutput("rev-parse", "--symbolic-full-name", "HEAD")

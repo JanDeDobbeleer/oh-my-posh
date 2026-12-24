@@ -57,7 +57,7 @@ func (term *Terminal) Init(flags *Flags) {
 	term.dirIndexMap = maps.NewConcurrent[*dirIndex]()
 	term.parentFileMap = maps.NewConcurrent[parentFilePathResult]()
 
-	term.setPromptCount()
+	term.CmdFlags.PromptCount = cache.PromptCount(term.CmdFlags.Type == PRIMARY)
 
 	term.setPwd()
 
@@ -811,23 +811,6 @@ func dirMatchesOneOf(dir, home, goos string, regexes []string) bool {
 		}
 	}
 	return false
-}
-
-func (term *Terminal) setPromptCount() {
-	defer log.Trace(time.Now())
-
-	var count int
-	if val, found := cache.Session.Get[int](cache.PROMPTCOUNTCACHE); found {
-		count = val
-	}
-
-	// Only update the count if we're generating a primary prompt.
-	if term.CmdFlags.Type == PRIMARY {
-		count++
-		cache.Session.Set(cache.PROMPTCOUNTCACHE, count, cache.INFINITE)
-	}
-
-	term.CmdFlags.PromptCount = count
 }
 
 func (term *Terminal) CursorPosition() (row, col int) {

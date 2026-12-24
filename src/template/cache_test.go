@@ -202,7 +202,7 @@ func TestLoadCachePromptTime(t *testing.T) {
 	}
 
 	originalCache, originalEnv := Cache, env
-	snapshot, hadSnapshot := cache.Session.Get[cache.SimpleTemplate](cache.TEMPLATECACHE)
+	snapshot, hadSnapshot := cache.Session.Get[*cache.Snapshot](cache.TEMPLATECACHE)
 	timestamp, hadTimestamp := cache.Session.Get[int64](cache.PROMPTTIMECACHE)
 	t.Cleanup(func() {
 		Cache, env = originalCache, originalEnv

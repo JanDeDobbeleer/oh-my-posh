@@ -173,13 +173,19 @@ func setPromptTime(tmpl *cache.Template) {
 func restoreCache() bool {
 	defer log.Trace(time.Now())
 
-	val, OK := cache.Session.Get[cache.SimpleTemplate](cache.TEMPLATECACHE)
+	snapshot, OK := cache.Session.Get[*cache.Snapshot](cache.TEMPLATECACHE)
 	if !OK {
 		return false
 	}
 
+	val, err := snapshot.Template()
+	if err != nil {
+		log.Error(err)
+		return false
+	}
+
 	Cache = new(cache.Template)
-	Cache.SimpleTemplate = val
+	Cache.SimpleTemplate = *val
 	Cache.Segments = Cache.SegmentsCache.ToConcurrent()
 
 	return true
@@ -195,7 +201,7 @@ func SaveCache() {
 
 	Cache.SegmentsCache = Cache.Segments.ToSimple()
 
-	cache.Session.Set(cache.TEMPLATECACHE, &Cache.SimpleTemplate, cache.ONEDAY)
+	cache.Session.Set(cache.TEMPLATECACHE, cache.NewSnapshot(&Cache.SimpleTemplate), cache.ONEDAY)
 	// Input can remain open longer than the segment snapshot's lifetime.
 	cache.Session.Set(cache.PROMPTTIMECACHE, Cache.PromptCreatedAt.UnixMilli(), cache.INFINITE)
 }

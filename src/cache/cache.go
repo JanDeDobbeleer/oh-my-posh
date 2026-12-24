@@ -16,6 +16,7 @@ func init() {
 	gob.Register(&Entry[any]{})
 	gob.Register(Template{})
 	gob.Register(SimpleTemplate{})
+	gob.Register(&Snapshot{})
 	gob.Register((*Duration)(nil))
 	gob.Register(map[string]bool{})
 	gob.Register(map[string]uint8{})

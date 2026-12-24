@@ -17,7 +17,7 @@ import (
 
 var scriptPathCache string
 
-func hasScript(env runtime.Environment) (string, bool) {
+func hasScript(env runtime.Environment, feats Features) (string, bool) {
 	if env.Flags().Debug || env.Flags().Eval || env.Flags().Shell == NU {
 		log.Debug("in debug or eval mode, no script path will be used")
 		return "", false
@@ -36,7 +36,7 @@ func hasScript(env runtime.Environment) (string, bool) {
 	}
 
 	// check if we have the same context
-	if val, _ := cache.Device.Get[string](cacheKey(env.Flags())); val != cacheValue(env) {
+	if val, _ := cache.Device.Get[string](cacheKey(env.Flags())); val != cacheValue(env, feats) {
 		log.Debug("script context has changed")
 		return "", false
 	}
@@ -112,7 +112,7 @@ func writeFile(path string, data []byte, perm os.FileMode) error {
 	return os.WriteFile(path, data, perm)
 }
 
-func writeScript(env runtime.Environment, script string) (string, error) {
+func writeScript(env runtime.Environment, feats Features, script string) (string, error) {
 	path, err := scriptPath(env)
 	if err != nil {
 		return "", err
@@ -124,7 +124,7 @@ func writeScript(env runtime.Environment, script string) (string, error) {
 	}
 
 	log.Debug("init script written successfully")
-	cache.Device.Set(cacheKey(env.Flags()), cacheValue(env), cache.INFINITE)
+	cache.Device.Set(cacheKey(env.Flags()), cacheValue(env, feats), cache.INFINITE)
 
 	return path, nil
 }
@@ -138,8 +138,8 @@ func cacheKey(flags *runtime.Flags) string {
 	return key
 }
 
-func cacheValue(env runtime.Environment) string {
-	return fmt.Sprintf("%d%s", env.Flags().ConfigHash, build.Version)
+func cacheValue(env runtime.Environment, feats Features) string {
+	return fmt.Sprintf("%d%s%s", env.Flags().ConfigHash, build.Version, feats)
 }
 
 func InitScriptName(flags *runtime.Flags) string {

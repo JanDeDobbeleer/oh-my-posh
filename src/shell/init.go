@@ -81,7 +81,7 @@ func Debug(env runtime.Environment, feats Features, secondary SecondaryPrompt, s
 
 	log.Debug(script)
 
-	if _, err := writeScript(env, script); err != nil {
+	if _, err := writeScript(env, feats, script); err != nil {
 		log.Error(err)
 	}
 
@@ -126,7 +126,7 @@ func recurseInitCommand(env runtime.Environment) string {
 func generateAndSourceScript(env runtime.Environment, feats Features, secondary SecondaryPrompt) string {
 	async := feats&Async != 0
 
-	if scriptPath, ok := hasScript(env); ok {
+	if scriptPath, ok := hasScript(env, feats); ok {
 		return sourceCommand(env, scriptPath, async, secondary)
 	}
 
@@ -134,7 +134,7 @@ func generateAndSourceScript(env runtime.Environment, feats Features, secondary 
 
 	log.Debug(script)
 
-	scriptPath, err := writeScript(env, script)
+	scriptPath, err := writeScript(env, feats, script)
 	if err != nil {
 		return fmt.Sprintf("echo \"Failed to write init script: %s\"", err.Error())
 	}
@@ -147,7 +147,7 @@ func initNu(env runtime.Environment, feats Features, secondary SecondaryPrompt) 
 	script := generateNuScript(env, feats)
 	script = strings.ReplaceAll(script, "::SECONDARY_PROMPT::", quoteNuStr(secondary.Text))
 
-	scriptPath, err := writeScript(env, script)
+	scriptPath, err := writeScript(env, feats, script)
 	if err != nil {
 		return fmt.Sprintf("echo \"Failed to write init script: %s\"", err.Error())
 	}

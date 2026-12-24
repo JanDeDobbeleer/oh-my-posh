@@ -12,7 +12,8 @@ func TestElvishFeatures(t *testing.T) {
 
 	want := `// these are the features
 $_omp_executable upgrade --auto
-$_omp_executable notice`
+$_omp_executable notice
+set _omp_rprompt = $true`
 
 	assert.Equal(t, want, got)
 }

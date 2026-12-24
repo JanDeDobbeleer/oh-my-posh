@@ -251,4 +251,4 @@ def --env _omp_enable_vimode [] {
 }
 
 $env.PROMPT_COMMAND = {|| _omp_primary }
-$env.PROMPT_COMMAND_RIGHT = {|| _omp_get_prompt right }
+$env.PROMPT_COMMAND_RIGHT = {|| '' }

@@ -1179,7 +1179,8 @@ func (g *Git) setHEADStatus() {
 	// merge
 	commitIcon := g.options.Markup(CommitIcon, "\uF417")
 
-	if g.hasGitFile("MERGE_MSG") {
+	// MERGE_MSG on its own is not a merge, git also writes it for a cherry-pick and a revert
+	if g.hasGitFile("MERGE_HEAD") {
 		g.Merge = true
 		icon := g.options.Markup(MergeIcon, "\uE727 ")
 		mergeContext := g.fileContent(g.mainSCMDir, "MERGE_MSG")
@@ -1201,51 +1202,53 @@ func (g *Git) setHEADStatus() {
 			g.HEAD = template.JoinMarkup(icon, headIcon, theirs, template.RawMarkup(" into "), formatDetached())
 			return
 		}
+
+		// an abandoned cherry-pick or revert sequence stays behind, it is not what the merge is doing
+		g.HEAD = formatDetached()
+		return
 	}
 
-	// sequencer status
-	// see if a cherry-pick or revert is in progress, if the user has committed a
-	// conflict resolution with 'git commit' in the middle of a sequence of picks or
-	// reverts then CHERRY_PICK_HEAD/REVERT_HEAD will not exist so we have to read
-	// the todo file.
-	if g.hasGitFile("CHERRY_PICK_HEAD") {
+	action, sha := g.pickOrRevert()
+	switch action {
+	case "p", "pick":
 		g.CherryPick = true
-		sha := g.fileContent(g.mainSCMDir, "CHERRY_PICK_HEAD")
 		cherry := g.options.Markup(CherryPickIcon, "\uE29B ")
 		g.HEAD = g.sequenceHEAD(cherry, commitIcon, sha, formatDetached())
-		return
-	}
-
-	if g.hasGitFile("REVERT_HEAD") {
+	case "revert":
 		g.Revert = true
-		sha := g.fileContent(g.mainSCMDir, "REVERT_HEAD")
 		revert := g.options.Markup(RevertIcon, "\uF0E2 ")
 		g.HEAD = g.sequenceHEAD(revert, commitIcon, sha, formatDetached())
-		return
+	default:
+		g.HEAD = formatDetached()
+	}
+}
+
+func (g *Git) pickOrRevert() (action, sha string) {
+	if sha := g.operationCommit("CHERRY_PICK_HEAD"); sha != "" {
+		return "pick", sha
 	}
 
-	if g.hasGitFile("sequencer/todo") {
-		todo := g.fileContent(g.mainSCMDir, "sequencer/todo")
-		matches := regex.FindNamedRegexMatch(`^(?P<action>p|pick|revert)\s+(?P<sha>\S+)`, todo)
-		if matches != nil && matches["sha"] != "" {
-			action := matches["action"]
-			sha := matches["sha"]
-			switch action {
-			case "p", "pick":
-				g.CherryPick = true
-				cherry := g.options.Markup(CherryPickIcon, "\uE29B ")
-				g.HEAD = g.sequenceHEAD(cherry, commitIcon, sha, formatDetached())
-				return
-			case "revert":
-				g.Revert = true
-				revert := g.options.Markup(RevertIcon, "\uF0E2 ")
-				g.HEAD = g.sequenceHEAD(revert, commitIcon, sha, formatDetached())
-				return
-			}
-		}
+	if sha := g.operationCommit("REVERT_HEAD"); sha != "" {
+		return "revert", sha
 	}
 
-	g.HEAD = formatDetached()
+	// if the user has committed a conflict resolution with 'git commit' in the middle
+	// of a sequence of picks or reverts then CHERRY_PICK_HEAD/REVERT_HEAD will not
+	// exist so we have to read the todo file.
+	if !g.env.HasFolder(g.mainSCMDir + "/sequencer") {
+		return "", ""
+	}
+
+	todo := g.fileContent(g.mainSCMDir, "sequencer/todo")
+
+	// the commit git stopped at stays on top, but git continues with the one below it.
+	// Only a last commit that git refused to apply has nothing below it
+	if _, next, found := strings.Cut(todo, "\n"); found {
+		todo = next
+	}
+
+	matches := regex.FindNamedRegexMatch(`^(?P<action>p|pick|revert)\s+(?P<sha>\S+)`, todo)
+	return matches["action"], matches["sha"]
 }
 
 func (g *Git) sequenceHEAD(actionIcon, commitIcon template.Markup, sha string, detached template.Markup) template.Markup {
@@ -1261,6 +1264,20 @@ func (g *Git) formatSHA(sha string) string {
 
 func (g *Git) hasGitFile(file string) bool {
 	return g.env.HasFilesInDir(g.mainSCMDir, file)
+}
+
+func (g *Git) operationCommit(ref string) string {
+	if g.hasGitFile(ref) {
+		return g.fileContent(g.mainSCMDir, ref)
+	}
+
+	// a reftable has no file for these refs, so only git can tell. It always writes MERGE_MSG next to them,
+	// without it there is no need to spawn git on every prompt
+	if !g.hasGitFile("MERGE_MSG") || g.fileContent(g.mainSCMDir, "HEAD") != reftableHEAD {
+		return ""
+	}
+
+	return g.getGitCommandOutput("rev-parse", "--verify", "--quiet", ref)
 }
 
 func (g *Git) getGitRefFileSymbolicName(refFile string) string {

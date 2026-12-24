@@ -265,6 +265,108 @@ func TestConfigMerge(t *testing.T) {
 			expectError: false,
 		},
 		{
+			name: "match blocks and segments with the same key in config order",
+			baseConfig: &Config{
+				Blocks: []*Block{
+					{Type: Prompt, Alignment: Left, Segments: []*Segment{{Type: TEXT, Template: "base 1"}, {Type: TEXT, Template: "base 2"}}},
+					{Type: Prompt, Alignment: Left, Segments: []*Segment{{Type: TEXT, Template: "base 3"}, {Type: PATH}}},
+				},
+			},
+			overrideConfig: &Config{
+				Blocks: []*Block{
+					{Type: Prompt, Alignment: Left, Segments: []*Segment{{Type: TEXT, Template: "1"}, {Type: TEXT, Template: "2"}}},
+					{Type: Prompt, Alignment: Left, Segments: []*Segment{{Type: TEXT, Template: "3"}, {Type: TEXT, Template: "4"}}},
+				},
+			},
+			expectedResult: &Config{
+				Blocks: []*Block{
+					{Type: Prompt, Alignment: Left, Segments: []*Segment{{Type: TEXT, Template: "1"}, {Type: TEXT, Template: "2"}}},
+					{Type: Prompt, Alignment: Left, Segments: []*Segment{{Type: TEXT, Template: "3"}, {Type: PATH}, {Type: TEXT, Template: "4"}}},
+				},
+			},
+		},
+		{
+			name: "match one of the segments with the same key by index",
+			baseConfig: &Config{
+				Blocks: []*Block{
+					{Type: Prompt, Alignment: Left, Segments: []*Segment{{Type: TEXT, Template: "base 1"}, {Type: TEXT, Template: "base 2"}}},
+				},
+			},
+			overrideConfig: &Config{
+				Blocks: []*Block{
+					{Type: Prompt, Alignment: Left, Segments: []*Segment{{Type: TEXT, Template: "2", Index: 2}}},
+				},
+			},
+			expectedResult: &Config{
+				Blocks: []*Block{
+					{Type: Prompt, Alignment: Left, Segments: []*Segment{{Type: TEXT, Template: "base 1"}, {Type: TEXT, Template: "2", Index: 2}}},
+				},
+			},
+		},
+		{
+			name: "add blocks and segments without a match in config order",
+			baseConfig: &Config{
+				Blocks: []*Block{
+					{Type: Prompt, Alignment: Left, Segments: []*Segment{{Type: PATH}}},
+				},
+			},
+			overrideConfig: &Config{
+				Blocks: []*Block{
+					{Type: Prompt, Alignment: Right, Segments: []*Segment{{Type: TIME}}},
+					{Type: Prompt, Alignment: Left, Segments: []*Segment{
+						{Type: OS}, {Type: SESSION}, {Type: ROOT}, {Type: GIT}, {Type: NODE}, {Type: GOLANG}, {Type: PYTHON}, {Type: RUST}, {Type: STATUS}, {Type: SHELL},
+					}},
+					{Type: RPrompt, Segments: []*Segment{{Type: BATTERY}}},
+				},
+			},
+			expectedResult: &Config{
+				Blocks: []*Block{
+					{Type: Prompt, Alignment: Left, Segments: []*Segment{
+						{Type: PATH},
+						{Type: OS}, {Type: SESSION}, {Type: ROOT}, {Type: GIT}, {Type: NODE}, {Type: GOLANG}, {Type: PYTHON}, {Type: RUST}, {Type: STATUS}, {Type: SHELL},
+					}},
+					{Type: Prompt, Alignment: Right, Segments: []*Segment{{Type: TIME}}},
+					{Type: RPrompt, Segments: []*Segment{{Type: BATTERY}}},
+				},
+			},
+		},
+		{
+			name: "match an rprompt when only the base has an alignment",
+			baseConfig: &Config{
+				Blocks: []*Block{
+					{Type: RPrompt, Alignment: Right, Segments: []*Segment{{Type: TIME}, {Type: TEXT, Template: "base"}}},
+				},
+			},
+			overrideConfig: &Config{
+				Blocks: []*Block{
+					{Type: RPrompt, Segments: []*Segment{{Type: TEXT, Template: "override"}}},
+				},
+			},
+			expectedResult: &Config{
+				Blocks: []*Block{
+					{Type: RPrompt, Alignment: Right, Segments: []*Segment{{Type: TIME}, {Type: TEXT, Template: "override"}}},
+				},
+			},
+		},
+		{
+			name: "match an rprompt when only the override has an alignment",
+			baseConfig: &Config{
+				Blocks: []*Block{
+					{Type: RPrompt, Segments: []*Segment{{Type: TIME}, {Type: TEXT, Template: "base"}}},
+				},
+			},
+			overrideConfig: &Config{
+				Blocks: []*Block{
+					{Type: RPrompt, Alignment: Right, Segments: []*Segment{{Type: TEXT, Template: "override"}}},
+				},
+			},
+			expectedResult: &Config{
+				Blocks: []*Block{
+					{Type: RPrompt, Alignment: Right, Segments: []*Segment{{Type: TIME}, {Type: TEXT, Template: "override"}}},
+				},
+			},
+		},
+		{
 			name: "merge palette colors",
 			baseConfig: &Config{
 				Palette: color.Palette{

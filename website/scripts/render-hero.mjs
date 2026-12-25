@@ -3,8 +3,9 @@
 // by running the studio's wasm module under Node. Doing it at build time is what keeps the 19 MB
 // module off the homepage.
 //
-// The primary prompt is the module's own built-in default config or a bundled theme. The default's
-// transient prompt and tooltips are not something the module renders by itself, so they are read from
+// The primary prompt is the module's own built-in default config, a bundled theme or the built-in
+// status line of an agent. The default's transient prompt and
+// tooltips are not something the module renders by itself, so they are read from
 // `oh-my-posh config export` and rendered as ordinary segments: nothing here restates the theme.
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -36,6 +37,8 @@ const RENDER_OPTIONS = {
 
 const SECONDS_BETWEEN_PROMPTS = 7;
 
+const GAUGE_BLOCKS = 5;
+
 const TEMPLATE_ERROR = 'unable to create text based on template';
 
 // POSH_CONFIG is how a developer's own shell names their config, and it would win over the default.
@@ -61,7 +64,7 @@ function segment(name, overrides = {}) {
   return { enabled: true, data: { ...segmentData.segments[name].data, ...overrides } };
 }
 
-function buildData({ folder, git, language, tip, shell = 'pwsh', code = 0 }, time, config) {
+function buildData({ folder, git, language, gauge, model, tip, shell = 'pwsh', code = 0 }, time, config) {
   const segments = {
     ...disabledSegments(config),
     text: segment('text'),
@@ -92,6 +95,13 @@ function buildData({ folder, git, language, tip, shell = 'pwsh', code = 0 }, tim
     segments[tip] = segment(tip);
   }
 
+  if (gauge) {
+    segments.copilot_cli = segment('copilot_cli', {
+      Model: { DisplayName: model },
+      TokenGauge: '\u25b0'.repeat(gauge) + '\u25b1'.repeat(GAUGE_BLOCKS - gauge),
+    });
+  }
+
   return JSON.stringify({
     version: 1,
     env: { ...segmentData.env, Folder: folder, PWD: folder, AbsolutePWD: folder, Shell: shell, Code: code },
@@ -107,8 +117,8 @@ function singleSegmentConfig(palette, promptSegment) {
   });
 }
 
-async function render(config, data) {
-  const svg = await renderSVG(config, 'json', data, RENDER_OPTIONS);
+async function render(config, data, format = 'json') {
+  const svg = await renderSVG(config, format, data, RENDER_OPTIONS);
 
   if (svg.includes(TEMPLATE_ERROR)) {
     throw new Error('a segment could not render its template from the scene data');
@@ -119,6 +129,10 @@ async function render(config, data) {
 
 function promptTime(index) {
   return new Date(Date.UTC(2026, 2, 17, 9, 41, index * SECONDS_BETWEEN_PROMPTS)).toISOString();
+}
+
+async function renderAgentStep({ state, command, picker, output = [] }, index, agent, defaults) {
+  return { ...(await render('', buildData(state, promptTime(index), defaults), agent)), command, picker, output };
 }
 
 async function renderTransient({ palette, transient_prompt: transientPrompt }, data) {
@@ -135,15 +149,18 @@ async function renderTransient({ palette, transient_prompt: transientPrompt }, d
 }
 
 async function renderStep(step, index, defaults) {
-  const data = buildData({ ...step.state, tip: step.tip }, promptTime(index), defaults);
-  const { left, right } = await render('', data);
+  const { theme } = step.state;
+  const themeText = theme ? await readFile(join(THEMES_DIR, `${theme}.omp.json`), 'utf8') : '';
+  const config = theme ? JSON.parse(themeText) : defaults;
+  const data = buildData({ ...step.state, tip: step.tip }, promptTime(index), config);
+  const { left, right } = await render(themeText, data);
 
   if (!step.command) {
     return { left, right };
   }
 
   // Without a transient prompt, the shell leaves the full prompt where it was.
-  const transient = (await renderTransient(defaults, data)) ?? left;
+  const transient = (await renderTransient(config, data)) ?? left;
   const rendered = { left, right, transient, command: step.command, output: step.output ?? [] };
 
   if (!step.tip) {
@@ -175,7 +192,11 @@ async function main() {
     const rendered = [];
 
     for (const [index, step] of steps.entries()) {
-      rendered.push(await renderStep(step, index, defaults));
+      rendered.push(
+        scene.agent
+          ? await renderAgentStep(step, index, scene.agent, defaults)
+          : await renderStep(step, index, defaults),
+      );
     }
 
     scenes.push({ ...scene, steps: rendered });

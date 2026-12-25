@@ -3,6 +3,7 @@ const KEYSTROKE_MS = 55;
 const TOOLTIP_MS = 1800;
 const ENTER_MS = 200;
 const OUTPUT_MS = 60;
+const WORK_MS = 1000;
 const REST_MS = 3200;
 
 function typingFrames({ command, tooltip }, step) {
@@ -26,7 +27,9 @@ function typingFrames({ command, tooltip }, step) {
 export function buildTimeline(steps) {
   return steps.flatMap((step, index) => {
     if (!step.command) {
-      return [{ step: index, typed: 0, showTooltip: false, duration: REST_MS }];
+      const duration = index === steps.length - 1 ? REST_MS : WORK_MS;
+
+      return [{ step: index, typed: 0, showTooltip: false, duration }];
     }
 
     return [

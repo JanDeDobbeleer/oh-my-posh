@@ -1,6 +1,7 @@
 // Package ini is a minimal INI reader covering what the aws, gcp and git
 // segments need: sections in file order, first key wins, values cut at the
-// first # or ; (unless loaded verbatim) and surrounded quotes trimmed.
+// first # or ; and surrounded quotes trimmed, unless loaded verbatim or as git
+// config.
 package ini
 
 import (
@@ -43,7 +44,7 @@ func LoadGitConfig(src string) (*File, error) {
 	return parse(src, false, true)
 }
 
-func parse(src string, verbatim, gitNames bool) (*File, error) {
+func parse(src string, verbatim, gitConfig bool) (*File, error) {
 	file := &File{sections: make(map[string]*Section)}
 
 	src = strings.TrimPrefix(src, "\ufeff")
@@ -63,7 +64,7 @@ func parse(src string, verbatim, gitNames bool) (*File, error) {
 			}
 
 			name = strings.TrimSpace(name[1:])
-			if gitNames {
+			if gitConfig {
 				name = gitSectionName(name)
 			}
 
@@ -77,11 +78,15 @@ func parse(src string, verbatim, gitNames bool) (*File, error) {
 		}
 
 		name := strings.TrimSpace(line[:delim])
-		if gitNames {
-			name = strings.ToLower(name)
-		}
+		value := line[delim+1:]
 
-		value := parseValue(line[delim+1:], verbatim)
+		switch {
+		case gitConfig:
+			name = strings.ToLower(name)
+			value = parseGitValue(value)
+		default:
+			value = parseValue(value, verbatim)
+		}
 
 		if _, ok := current.keys[name]; ok {
 			continue
@@ -109,6 +114,55 @@ func parseValue(value string, verbatim bool) string {
 	}
 
 	return value
+}
+
+// parseGitValue exists because git quotes any value holding # or ;, such as the
+// merge ref of a branch named fix/#123, and escapes backslashes. Cutting at the
+// first # or ; like parseValue would truncate those values.
+func parseGitValue(raw string) string {
+	raw = strings.TrimSpace(raw)
+
+	var value strings.Builder
+	end := 0
+	quoted := false
+
+	for i := 0; i < len(raw); i++ {
+		c := raw[i]
+
+		switch {
+		case c == '"':
+			quoted = !quoted
+			end = value.Len()
+			continue
+		case c == '\\' && i+1 < len(raw):
+			i++
+			c = gitEscape(raw[i])
+		case quoted:
+		case c == '#' || c == ';':
+			return value.String()[:end]
+		case c == ' ' || c == '\t':
+			value.WriteByte(c)
+			continue
+		}
+
+		value.WriteByte(c)
+		end = value.Len()
+	}
+
+	return value.String()[:end]
+}
+
+func gitEscape(c byte) byte {
+	switch c {
+	case 'n':
+		return '\n'
+	case 't':
+		return '\t'
+	case 'b':
+		return '\b'
+	default:
+		return c
+	}
 }
 
 func gitSectionName(name string) string {

@@ -97,13 +97,14 @@ func renderSVG(args []js.Value) (string, error) {
 	// An empty config means the built-in default, the same as it does for the CLI: config.Load
 	// with no path returns config.Default(). Parsing "" instead would produce an empty Config and
 	// render nothing, so a caller that wants to see what oh-my-posh looks like out of the box -
-	// the website's own homepage does - has no other way to ask for it.
+	// the website's own homepage does - has no other way to ask for it. The Copilot status
+	// line is built in as well, and is asked for by its command's name in place of a format.
 	var cfg *config.Config
 
 	var err error
 
 	if strings.TrimSpace(configText) == "" {
-		cfg = config.Default(nil)
+		cfg = builtInConfig(format)
 	} else {
 		cfg, err = config.ParseBytes(format, []byte(configText))
 		if err != nil {
@@ -185,6 +186,15 @@ func renderSVG(args []js.Value) (string, error) {
 	}
 
 	return render.SVG(eng, opts), nil
+}
+
+func builtInConfig(name string) *config.Config {
+	switch name {
+	case "copilot":
+		return config.CopilotCLI()
+	default:
+		return config.Default(nil)
+	}
 }
 
 // optionsGet reads key off options, tolerating every shape a JS caller might

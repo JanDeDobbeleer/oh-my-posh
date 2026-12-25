@@ -1,18 +1,14 @@
 package runtime
 
 import (
-	"os"
-
-	"github.com/jandedobbeleer/oh-my-posh/src/log"
 	"golang.org/x/sys/unix"
 )
 
-func (term *Terminal) shellProcessName() string {
-	parent, err := unix.SysctlKinfoProc("kern.proc.pid", os.Getppid())
+func processInfo(pid int) (name string, parent int, err error) {
+	info, err := unix.SysctlKinfoProc("kern.proc.pid", pid)
 	if err != nil {
-		log.Error(err)
-		return ""
+		return "", 0, err
 	}
 
-	return unix.ByteSliceToString(parent.Proc.P_comm[:])
+	return unix.ByteSliceToString(info.Proc.P_comm[:]), int(info.Eproc.Ppid), nil
 }

@@ -9,3 +9,7 @@ package runtime
 func (term *Terminal) shellProcessName() string {
 	return ""
 }
+
+func (term *Terminal) ParentProcesses() []string {
+	return nil
+}

@@ -4,8 +4,8 @@
  * owns its own per-entry shape/duplicate checks afterwards - those differ too much between a
  * registry keyed on docId and a manifest keyed on theme name to be worth folding in here too.
  *
- * Most of these files are arrays, so readGeneratedArray adds that check; generated/hero.json is a
- * single theme entry (see export_themes.mjs) and uses the plain reader.
+ * Most of these files are arrays, so readGeneratedArray adds that check; generated/hero.json is an
+ * object (see scripts/render-hero.mjs) and uses the plain reader.
  */
 
 const fs = require('fs');

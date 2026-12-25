@@ -1,0 +1,128 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--omp-line);
+  border-radius: var(--omp-card-radius);
+  background: var(--omp-card-background);
+  color: inherit;
+  transition: transform 0.25s var(--omp-ease), border-color 0.2s, box-shadow 0.25s var(--omp-ease);
+}
+
+.card:hover {
+  border-color: var(--omp-window-border);
+  box-shadow: 6px 6px 0 var(--omp-frame-shadow);
+  color: inherit;
+  text-decoration: none;
+  transform: translate(-3px, -3px);
+}
+
+/* The prompts are drawn in Victor Mono and sized in em, so this font size scales them. */
+.prompt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 4.4rem;
+  padding: 0 1.1rem;
+  overflow: hidden;
+  background: var(--omp-window-background);
+  color: var(--omp-window-text-secondary);
+  font: 0.95rem/1 "Victor Mono", monospace;
+}
+
+.prompt svg {
+  flex: none;
+}
+
+.prompt::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 2.5rem;
+  background: linear-gradient(to right, transparent, var(--omp-window-background));
+}
+
+.large .prompt {
+  height: 8rem;
+  padding: 0 1.5rem;
+  font-size: 1.15rem;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.9rem 1.1rem 1.1rem;
+}
+
+.large .text {
+  gap: 0.6rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.large .name {
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+.heading .type {
+  padding: 0;
+  margin-left: auto;
+  background: none;
+  color: var(--omp-text-secondary);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+/* Sample text runs from one sentence to a whole paragraph; the page behind the card has the rest. */
+.description {
+  display: -webkit-box;
+  min-height: 2.8em;
+  overflow: hidden;
+  color: var(--omp-text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.large .description {
+  min-height: 4.5em;
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-line-clamp: 3;
+}
+
+.text .template {
+  overflow: hidden;
+  margin-top: auto;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--omp-radius-sm);
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth {
+  flex: none;
+  align-self: center;
+  fill: none;
+  stroke: var(--omp-text-secondary);
+  stroke-linejoin: round;
+  stroke-width: 2;
+}

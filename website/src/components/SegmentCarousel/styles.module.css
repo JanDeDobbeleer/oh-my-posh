@@ -1,0 +1,51 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.5rem 4rem;
+}
+
+.arrows {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.arrows a {
+  margin-right: 1rem;
+}
+
+.arrow {
+  display: flex;
+  padding: 0.6rem;
+  border: 1px solid var(--omp-line);
+  border-radius: 50%;
+  background: var(--omp-card-background);
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.arrow:hover {
+  border-color: var(--omp-window-border);
+}
+
+/* The padding is room for the cards' lift and shadow, which the scroll container would clip. */
+.track {
+  display: flex;
+  gap: 1.5rem;
+  margin: 2rem -0.75rem 0;
+  padding: 0.75rem;
+  overflow-x: auto;
+  list-style: none;
+  scroll-padding: 0.75rem;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.track li {
+  flex: 0 0 clamp(17rem, 29%, 30rem);
+  min-width: 0;
+  scroll-snap-align: start;
+}

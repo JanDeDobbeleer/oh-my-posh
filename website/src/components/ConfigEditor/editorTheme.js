@@ -12,7 +12,6 @@ import { tags } from '@lezer/highlight';
 // Night Owl: prism-react-renderer's nightOwl values. Number and boolean differ there
 // (#f78c6c vs #ff5874); the editor's single literal role takes the number's color.
 const DARK_COLORS = {
-  background: '#011627',
   foreground: '#d6deeb',
   keyword: '#7fdbca',
   property: '#80cbc4',
@@ -25,7 +24,6 @@ const DARK_COLORS = {
 // Night Owl Light: prism-react-renderer's nightOwlLight values. Number and boolean differ
 // there (#aa0982 vs #bc5454); the editor's single literal role takes the number's color.
 const LIGHT_COLORS = {
-  background: '#fbfbfb',
   foreground: '#403f53',
   keyword: '#0c969b',
   property: '#0c969b',
@@ -62,7 +60,7 @@ function buildThemeExtension(colors, dark) {
   return EditorView.theme(
     {
       '&': {
-        backgroundColor: colors.background,
+        backgroundColor: 'var(--omp-window-background)',
         color: colors.foreground,
       },
       '.cm-content': {
@@ -76,7 +74,7 @@ function buildThemeExtension(colors, dark) {
       // Matches the old .gutter's own background/border-less look (styles.module.css) - CM's
       // default gutter otherwise draws a visible seam against `.cm-content` above.
       '.cm-gutters': {
-        backgroundColor: colors.background,
+        backgroundColor: 'var(--omp-window-background)',
         color: colors.comment,
         border: 'none',
       },
@@ -90,7 +88,7 @@ function buildThemeExtension(colors, dark) {
       },
       '.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': {
         backgroundColor: 'var(--ifm-color-primary)',
-        color: '#fff',
+        color: 'var(--ifm-background-color)',
       },
     },
     { dark },

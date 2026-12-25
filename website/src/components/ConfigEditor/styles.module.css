@@ -67,10 +67,10 @@ ul.formatTabs li + li {
    one family instead of the preview looking "finished" and the editor looking like a bare
    textarea. Overflow stays visible so completion popups can escape the editor frame. */
 .editorWindow {
-  border: 1px solid var(--omp-card-border-color);
+  border: 1px solid var(--omp-window-border);
   border-radius: var(--omp-card-radius);
   overflow: visible;
-  box-shadow: 4px 4px 0 var(--omp-frame-shadow);
+  box-shadow: 5px 5px 0 var(--omp-frame-shadow);
 }
 
 .editorWindow:focus-within {
@@ -84,10 +84,10 @@ ul.formatTabs li + li {
   justify-content: flex-end;
   align-items: center;
   gap: 0.45rem;
-  min-height: 2.25rem;
-  padding: 0.7rem 0.9rem;
-  background: var(--omp-card-background);
-  border-bottom: 1px solid var(--omp-card-border-color);
+  min-height: 1.9rem;
+  padding: 0 0.9rem;
+  background: var(--omp-window-bar);
+  border-bottom: 1px solid var(--omp-window-line);
   border-radius: var(--omp-card-radius) var(--omp-card-radius) 0 0;
 }
 
@@ -99,9 +99,7 @@ ul.formatTabs li + li {
   font-family: var(--ifm-font-family-monospace);
   font-size: 0.75rem;
   line-height: 1;
-  font-weight: 600;
-  color: var(--omp-text-secondary);
-  opacity: 0.9;
+  color: var(--omp-window-text-secondary);
 }
 
 /* No position: relative needed here any more - CodeMirror's own gutter is a child of
@@ -128,8 +126,8 @@ ul.formatTabs li + li {
    gutter+content pair replaces the old .gutter/.editor sibling pair sharing that frame. */
 .editorHost :global(.cm-editor) {
   font-family: var(--ifm-font-family-monospace);
-  font-size: var(--omp-text-body);
-  line-height: 1.5;
+  font-size: 0.95rem;
+  line-height: 1.6;
   border-radius: 0 0 var(--omp-card-radius) var(--omp-card-radius);
 }
 

@@ -1,0 +1,83 @@
+.picker {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--omp-card-border-color);
+  border-radius: var(--omp-card-radius);
+  background: var(--omp-card-background);
+}
+
+.label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.select {
+  padding: 0 0.9rem;
+  border: 0;
+  border-right: 1px solid var(--omp-card-border-color);
+  background: transparent;
+  font: inherit;
+  color: var(--omp-text-secondary);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.select option {
+  background: var(--ifm-background-surface-color);
+}
+
+.picker .command {
+  flex: 1;
+  min-width: 0;
+  padding: 0.8rem 1.1rem;
+  overflow-x: auto;
+  border: 0;
+  background: transparent;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.copy {
+  min-width: 5.5rem;
+  border: 0;
+  border-left: 1px solid var(--omp-card-border-color);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.copy:hover {
+  background: var(--ifm-hover-overlay);
+}
+
+.select:focus-visible,
+.picker .command:focus-visible,
+.copy:focus-visible {
+  outline: 2px solid var(--ifm-font-color-base);
+  outline-offset: -3px;
+}
+
+@media screen and (max-width: 600px) {
+  .picker {
+    flex-wrap: wrap;
+  }
+
+  .select {
+    flex: 1;
+    min-height: 2.75rem;
+    border-right: 0;
+  }
+
+  .picker .command {
+    flex-basis: 100%;
+    order: 3;
+    border-top: 1px solid var(--omp-card-border-color);
+  }
+}

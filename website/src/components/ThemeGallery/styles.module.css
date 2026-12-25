@@ -29,6 +29,10 @@
   min-width: 0;
 }
 
+.heading a {
+  color: inherit;
+}
+
 .headingRow {
   display: flex;
   align-items: center;
@@ -44,32 +48,6 @@
   gap: 0.25rem;
   /* Never squeezed by a long theme name - it should keep its own width and let .heading give. */
   flex-shrink: 0;
-}
-
-/* Same micro-label recipe as Config.module.css's .action (segment docs' Copy/Add to Studio) -
-   kept as its own copy rather than a shared import since the two live in separate CSS modules
-   scoped to their own components. */
-.studioButton {
-  padding: 0.1rem 0.4rem;
-  font-family: var(--ifm-font-family-monospace);
-  font-size: var(--omp-label-size);
-  letter-spacing: var(--omp-label-tracking);
-  text-transform: uppercase;
-  color: var(--omp-text-secondary);
-  background: none;
-  border: 1px solid var(--omp-card-border-color);
-  border-radius: var(--omp-radius-sm);
-  cursor: pointer;
-}
-
-.studioButton:hover:not(:disabled) {
-  color: var(--ifm-color-primary);
-  border-color: var(--ifm-color-primary);
-}
-
-.studioButton:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .studioError {

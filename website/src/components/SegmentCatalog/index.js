@@ -1,9 +1,8 @@
 import React, { useCallback, useMemo } from 'react';
-import Link from '@docusaurus/Link';
 import useIsBrowser from '@docusaurus/useIsBrowser';
 import { useHistory, useLocation } from '@docusaurus/router';
 import { usePluginData } from '@docusaurus/useGlobalData';
-import classnames from 'classnames';
+import SegmentCard from '../SegmentCard';
 import styles from './styles.module.css';
 
 // Filters live in the URL, never in component state. That is what keeps the
@@ -66,41 +65,6 @@ function matchesAll(segment, filters) {
   return matchesSearch(segment, filters.q);
 }
 
-function normalize(value) {
-  return value.toLowerCase().replace(/[\s_-]/g, '');
-}
-
-function showsSecondaryName(segment) {
-  return normalize(segment.name) !== normalize(segment.type);
-}
-
-// href isn't part of the plugin payload (it's cheap to reconstruct from group + id, and shipping
-// ~117 copies of it would just be dead weight in the shared chunk); build it here instead.
-function segmentHref(segment) {
-  return `/docs/segments/${segment.group}/${segment.id}`;
-}
-
-function SegmentCard({ segment, groupLabelById, authLabelById }) {
-  return (
-    <Link to={segmentHref(segment)} className={styles.item}>
-      <span className={styles.nm}>{segment.type}</span>
-      {showsSecondaryName(segment) && <span className={styles.name}>{segment.name}</span>}
-      <span className={styles.ds}>{segment.description}</span>
-      <div className={styles.tags}>
-        <span className={styles.tag}>{groupLabelById[segment.group]}</span>
-        {segment.auth && (
-          <span
-            className={classnames(styles.tag, styles.authTag)}
-            title={authLabelById[segment.auth]}
-          >
-            needs auth
-          </span>
-        )}
-      </div>
-    </Link>
-  );
-}
-
 function SegmentCatalog() {
   const data = usePluginData('oh-my-posh-segments');
 
@@ -116,13 +80,6 @@ function SegmentCatalog() {
 
   const [filters, setFilters] = useFilters();
 
-  // groupLabel isn't part of the plugin payload either (~117 copies of a value derivable from
-  // data.groups, which already ships { id, label } per group) - build the lookup once here.
-  const groupLabelById = useMemo(
-    () => Object.fromEntries(data.groups.map((group) => [group.id, group.label])),
-    [data],
-  );
-
   const authLabelById = useMemo(
     () => Object.fromEntries(data.authTiers.map((tier) => [tier.id, tier.label])),
     [data],
@@ -132,6 +89,10 @@ function SegmentCatalog() {
     () => data.segments.filter((s) => matchesAll(s, filters)),
     [data, filters],
   );
+
+  const groups = data.groups
+    .map((group) => ({ ...group, segments: filtered.filter((segment) => segment.group === group.id) }))
+    .filter(({ segments }) => segments.length > 0);
 
   const { total } = data;
 
@@ -144,13 +105,13 @@ function SegmentCatalog() {
   return (
     <div className={styles.cat}>
       <div className={styles.searchRow}>
-        <label htmlFor="segment-catalog-search" className={styles.lbl}>
-          Search
+        <label htmlFor="segment-catalog-search" className={styles.label}>
+          Search segments
         </label>
         <input
           id="segment-catalog-search"
           type="text"
-          className={styles.search}
+          className="omp-field"
           value={filters.q}
           placeholder="Search by name, type or description"
           onChange={(e) => setFilters({ ...filters, q: e.target.value })}
@@ -158,7 +119,7 @@ function SegmentCatalog() {
       </div>
 
       <div className={styles.content}>
-        <p className={styles.resultsLine}>{resultsLine}</p>
+        <p className={styles.resultsLine} aria-live="polite">{resultsLine}</p>
 
         {filtered.length === 0 ? (
           <div className={styles.empty}>
@@ -172,16 +133,18 @@ function SegmentCatalog() {
             </button>
           </div>
         ) : (
-          <div className={styles.grid}>
-            {filtered.map((segment) => (
-              <SegmentCard
-                key={segment.id}
-                segment={segment}
-                groupLabelById={groupLabelById}
-                authLabelById={authLabelById}
-              />
-            ))}
-          </div>
+          groups.map(({ id, label, segments }) => (
+            <section key={id}>
+              <h2 className={styles.group}>
+                {label} <small>{segments.length}</small>
+              </h2>
+              <div className={styles.grid}>
+                {segments.map((segment) => (
+                  <SegmentCard key={segment.id} segment={segment} authLabel={authLabelById[segment.auth]} />
+                ))}
+              </div>
+            </section>
+          ))
         )}
       </div>
     </div>

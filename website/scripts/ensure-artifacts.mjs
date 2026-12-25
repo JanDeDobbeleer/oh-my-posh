@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Generates the three build artifacts the site cannot start without, but only the ones that are
+// Generates the build artifacts the site cannot start without, but only the ones that are
 // actually missing or out of date. Wired as prestart/prebuild (see package.json), so `npm run
 // start` from a fresh clone works instead of failing in the themes plugin's loadContent with a
 // note about a file it cannot write itself.
 //
-// CI does not need this - .github/workflows/docs.yml still runs the three scripts as explicit
+// CI does not need this - .github/workflows/docs.yml still runs the scripts as explicit
 // steps before building, and by the time the Docusaurus build runs every artifact is present and
 // newer than its sources, so every check below short-circuits.
 //
@@ -22,6 +22,8 @@ const REPO_DIR = join(WEBSITE_DIR, '..');
 const SRC_DIR = join(REPO_DIR, 'src');
 const BIN = join(SRC_DIR, 'bin', process.platform === 'win32' ? 'oh-my-posh.exe' : 'oh-my-posh');
 
+const TERMINAL_BACKGROUNDS = join(WEBSITE_DIR, 'terminal-backgrounds.mjs');
+
 // The flag every one of these renders passes. It is also the newest of them, so a binary that
 // knows it is new enough to have the rest - which is exactly the failure a stale oh-my-posh on
 // PATH produces: "unknown flag: --data-only", 117 times.
@@ -33,18 +35,15 @@ const ARTIFACTS = [
   {
     name: 'theme gallery',
     script: 'themes',
-    // Two outputs from one script: the full manifest the gallery imports, and the single default
-    // theme the homepage does (see export_themes.mjs's HERO_FILE). Both have to be checked, or
-    // adding the hero to an otherwise up-to-date checkout would never regenerate.
-    output: [join(WEBSITE_DIR, 'generated', 'themes.json'), join(WEBSITE_DIR, 'generated', 'hero.json')],
-    inputs: [SRC_DIR, ...binaryInput(), join(REPO_DIR, 'themes'), join(WEBSITE_DIR, 'export_themes.mjs'), join(WEBSITE_DIR, 'segment_data.json')],
+    output: [join(WEBSITE_DIR, 'generated', 'themes.json')],
+    inputs: [SRC_DIR, ...binaryInput(), join(REPO_DIR, 'themes'), join(WEBSITE_DIR, 'export_themes.mjs'), TERMINAL_BACKGROUNDS, join(WEBSITE_DIR, 'segment_data.json')],
     needsCLI: true,
   },
   {
     name: 'segment previews',
     script: 'segment-previews',
-    output: [join(WEBSITE_DIR, 'generated', 'segment-previews.json')],
-    inputs: [SRC_DIR, ...binaryInput(), join(WEBSITE_DIR, 'scripts', 'render-segment-previews.mjs'), join(WEBSITE_DIR, 'segment_data.json'), join(WEBSITE_DIR, 'docs', 'segments')],
+    output: ['segment-previews.json', 'segment-prompts.json'].map((file) => join(WEBSITE_DIR, 'generated', file)),
+    inputs: [SRC_DIR, ...binaryInput(), ...['render-segment-previews.mjs', 'split-prompt.mjs'].map((script) => join(__dirname, script)), TERMINAL_BACKGROUNDS, join(WEBSITE_DIR, 'segment_data.json'), join(WEBSITE_DIR, 'docs', 'segments')],
     needsCLI: true,
   },
   {
@@ -53,6 +52,22 @@ const ARTIFACTS = [
     output: [join(WEBSITE_DIR, 'static', 'omp.wasm')],
     inputs: [SRC_DIR],
     needsCLI: false,
+  },
+  {
+    // Renders through the wasm module, so it has to stay after it.
+    name: 'homepage terminal',
+    script: 'hero',
+    output: [join(WEBSITE_DIR, 'generated', 'hero.json')],
+    inputs: [
+      SRC_DIR,
+      ...binaryInput(),
+      join(WEBSITE_DIR, 'static', 'omp.wasm'),
+      join(WEBSITE_DIR, 'font-metrics.mjs'),
+      TERMINAL_BACKGROUNDS,
+      join(WEBSITE_DIR, 'segment_data.json'),
+      ...['render-hero.mjs', 'hero-scenes.mjs', 'split-prompt.mjs'].map((script) => join(__dirname, script)),
+    ],
+    needsCLI: true,
   },
 ];
 

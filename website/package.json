@@ -7,11 +7,12 @@
     "start": "cross-env NODE_ENV=development node scripts/dev.mjs",
     "prebuild": "node scripts/ensure-artifacts.mjs",
     "build": "docusaurus build",
-    "test": "node --test src/components/Studio/*.test.mjs",
+    "test": "node --test src/components/*/*.test.mjs scripts/*.test.mjs",
     "serve": "docusaurus serve",
     "themes": "node export_themes.mjs",
     "segment-previews": "node scripts/render-segment-previews.mjs",
     "wasm": "node scripts/build-wasm.mjs",
+    "hero": "node scripts/render-hero.mjs",
     "clear": "docusaurus clear"
   },
   "dependencies": {
@@ -27,6 +28,7 @@
     "@docusaurus/core": "^3.10.2",
     "@docusaurus/preset-classic": "^3.10.2",
     "@docusaurus/theme-search-algolia": "^3.10.2",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
     "@fontsource/commit-mono": "^5.3.0",
     "@lezer/highlight": "^1.2.3",
     "@mdx-js/react": "^3.1.1",

@@ -178,6 +178,8 @@ function extractDescription(filePath, content) {
   description = description.replace(/\[([^\]]+)\]/g, '$1');
   // `code` -> code
   description = description.replace(/`([^`]+)`/g, '$1');
+  // _emphasis_ and **strong** -> text; the word boundaries leave snake_case names alone
+  description = description.replace(/(?<!\w)(\*\*|__|\*|_)(?=\S)(.+?)(?<=\S)\1(?!\w)/g, '$2');
   // collapse whitespace runs and join onto one line
   description = description.replace(/\s+/g, ' ').trim();
 

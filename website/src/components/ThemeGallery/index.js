@@ -50,7 +50,7 @@ function OpenInStudioButton({ name, rawConfigUrl, format }) {
     <div className={styles.studioAction}>
       <button
         type="button"
-        className={styles.studioButton}
+        className="omp-action"
         onClick={handleClick}
         disabled={status === 'loading'}
       >
@@ -84,10 +84,10 @@ function ThemeCard({ name, githubUrl, rawConfigUrl, format, svg, svgLight }) {
         <OpenInStudioButton name={name} rawConfigUrl={rawConfigUrl} format={format} />
       </div>
       <Link to={githubUrl} className={styles.render}>
-        {/* Two renders (dark svg, light svgLight - see export_themes.mjs's LIGHT_BACKGROUND)
+        {/* Two renders (dark svg, light svgLight - see terminal-backgrounds.mjs)
             ship in the static HTML; custom.css's shared omp-light-only/omp-dark-only classes
-            pick between them off Docusaurus's own html[data-theme] attribute, the same instant
-            CSS-only switch the homepage hero uses (src/pages/index.js). */}
+            pick between them off Docusaurus's own html[data-theme] attribute, an instant
+            switch without a client re-render. */}
         <span
           className={`${styles.svgWrapper} omp-dark-only`}
           dangerouslySetInnerHTML={{ __html: svg }}

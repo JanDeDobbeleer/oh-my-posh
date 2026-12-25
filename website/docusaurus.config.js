@@ -11,6 +11,7 @@ export default {
   onBrokenLinks: 'throw',
   plugins: [
     './plugins/appinsights',
+    './plugins/chunks',
     './plugins/segments',
     './plugins/themes'
   ],
@@ -24,9 +25,6 @@ export default {
         href: '/llms.txt',
       },
     },
-  ],
-  stylesheets: [
-    "https://rsms.me/inter/inter.css"
   ],
   themeConfig: {
     metadata: [

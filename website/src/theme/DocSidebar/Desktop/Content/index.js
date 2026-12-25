@@ -126,11 +126,9 @@ export default function DocSidebarDesktopContent({path, sidebar, className}) {
       <input
         id="doc-sidebar-filter-input"
         // type="text", not "search": the latter gets native browser search
-        // styling (rounded pill shape, built-in clear button) that doesn't
-        // match SegmentCatalog's own `.search` input, which this is styled
-        // after (see styles.module.css's .filterInput comment).
+        // styling (rounded pill shape, built-in clear button).
         type="text"
-        className={styles.filterInput}
+        className={clsx('omp-field', styles.filterInput)}
         placeholder={translate({
           id: 'theme.docs.sidebar.filterInputPlaceholder',
           message: 'Filter...',

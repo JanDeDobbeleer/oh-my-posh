@@ -1,113 +1,86 @@
 /* stylelint-disable docusaurus/copyright-header */
 
-/**
- * CSS files with the .module.css suffix will be treated as CSS modules
- * and scoped locally.
- */
-
-.heroBanner {
-  padding: 5rem 0 4rem;
-  position: relative;
-  overflow: hidden;
+.page {
+  width: 100%;
+  max-width: var(--omp-page-width);
+  margin: 0 auto;
+  padding: 0 var(--omp-gutter);
 }
 
-@media screen and (max-width: 966px) {
-  .heroBanner {
-    padding: 3rem 0 2rem;
-  }
+.intro {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 27rem);
+  align-items: end;
+  gap: 1.25rem 4rem;
+  padding: clamp(2.5rem, 5vw, 4.5rem) 0 clamp(1.75rem, 3vw, 2.75rem);
 }
 
-.heroBanner :global(.container) {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1.1rem;
-}
-
-.heroBanner :global(.container) > * {
+.intro > * {
   margin: 0;
 }
 
-/* The product name, matching what the live site sets it in: the body face at 700, which is
-   heavier than the 600 --ifm-heading-font-weight gives every other heading, so the name reads as
-   a wordmark rather than a page heading. Size and line-height come from Infima's .hero__title
-   untouched, which is where the live site gets its 48px too. No max-width - it is three short
-   words and never wraps mid-name at any width. */
-.heroTitle {
-  font-weight: 700;
+.intro h1 {
+  font-size: clamp(2.7rem, 6.2vw, 7rem);
+  letter-spacing: -0.03em;
+  line-height: 1;
 }
 
-.subtitle {
-  max-width: 52ch;
+.intro p {
+  color: var(--omp-text-secondary);
+  font-size: 1.2rem;
+  line-height: 1.5;
 }
 
-.installBox {
-  width: 100%;
-  max-width: 560px;
-  margin-top: 0.9rem;
-  text-align: left;
-}
-
-.installNote {
-  margin-top: 0.75rem;
-  font-size: 0.875rem;
-}
-
-.buttons {
+.install {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem 1.5rem;
   align-items: center;
-  justify-content: flex-start;
+  gap: 1rem 1.75rem;
+  padding: 2.25rem 0 clamp(4rem, 7vw, 7rem);
 }
 
-/* No background or border: the rendered SVG draws its own terminal window, so the tinted box the
-   screenshot needed to sit in would now be a frame around a frame - the same call the studio and
-   the segment previews make. */
-.heroPrompt {
-  width: 100%;
-  max-width: 100%;
+.page section {
+  padding: clamp(3.5rem, 7vw, 7rem) 0;
+  border-top: 1px solid var(--omp-line);
 }
 
-.svgWrapper {
-  display: block;
-  width: fit-content;
-  max-width: 100%;
+.page h2 {
+  margin-bottom: 1rem;
+  font-size: clamp(2rem, 3.6vw, 3.9rem);
+  letter-spacing: -0.025em;
 }
 
-.svgWrapper :global(svg) {
-  display: block;
-  max-width: 100%;
-  height: auto;
+.page section p {
+  max-width: 34rem;
+  color: var(--omp-text-secondary);
+  font-size: 1.1rem;
 }
 
-.feature {
-  margin-bottom: 1.5rem;
+/* The try-on list sits under the text, and the terminal takes the whole height beside both. */
+.themes {
+  display: grid;
+  grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 2rem 5rem;
 }
 
-/* Border, background and radius come from the shared --omp-card-* custom properties in
-   src/css/custom.css (radius is 8px there - see that comment for why), which also carries the
-   dark-mode override that used to be repeated here. */
-.card {
-  border: 1px solid var(--omp-card-border-color);
-  border-radius: var(--omp-card-radius);
-  padding: 1.15rem 1.25rem;
-  height: 100%;
-  background: var(--omp-card-background);
+.themes > :last-child {
+  grid-area: 1 / 2 / span 2;
 }
 
 .features {
-  padding: 3rem 0;
-  width: 100%;
-  border-top: 1px solid var(--ifm-color-emphasis-200);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 3rem 5rem;
 }
 
-.shellRow {
-  padding: 0 0 3rem;
-  text-align: center;
-}
+@media (max-width: 996px) {
+  .intro,
+  .themes {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-.shellList {
-  color: var(--ifm-color-emphasis-700);
-  font-size: 0.9rem;
+  .themes > :last-child {
+    grid-area: auto;
+  }
 }

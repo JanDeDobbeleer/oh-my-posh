@@ -13,8 +13,8 @@ import WasmMessage from './ConfigEditor/WasmMessage';
 import { useWasmRenderer } from './ConfigEditor/useWasmRenderer';
 import {
   buildRenderOptions,
-  LIGHT_BACKGROUND_COLOR,
   RENDER_DATA_JSON,
+  withBackground,
 } from './ConfigEditor/renderDefaults';
 import { convertConfig, parseConfig, stringifyConfig } from './ConfigEditor/serialize';
 import { getSyntaxError } from './ConfigEditor/errorPosition';
@@ -92,7 +92,7 @@ function CopyButton({ text }) {
   }, [text]);
 
   return (
-    <button type="button" className={styles.action} onClick={handleClick}>
+    <button type="button" className="omp-action" onClick={handleClick}>
       {copied ? 'Copied' : 'Copy'}
     </button>
   );
@@ -127,7 +127,7 @@ function AddToStudioButton({ format, configText, disabled }) {
   return (
     <Link
       to="/docs/studio"
-      className={classnames(styles.action, { [styles.actionDisabled]: disabled })}
+      className={classnames('omp-action', { 'omp-action--disabled': disabled })}
       aria-disabled={disabled}
       onClick={handleClick}
     >
@@ -185,10 +185,7 @@ function EditableConfig({ data, staticSvg, staticSvgLight }) {
       // A caller-supplied backgroundColor only ever fills in for a segment whose sample config
       // leaves its own terminal background unset (see src/wasm/main.go's renderSVG), so a
       // segment that does set one keeps looking like itself regardless of color mode.
-      const options =
-        colorModeRef.current === 'light'
-          ? { ...SEGMENT_RENDER_OPTIONS, backgroundColor: LIGHT_BACKGROUND_COLOR }
-          : SEGMENT_RENDER_OPTIONS;
+      const options = withBackground(SEGMENT_RENDER_OPTIONS, colorModeRef.current);
 
       render(wrappedText, fmt, RENDER_DATA_JSON, options);
     },

@@ -7,8 +7,8 @@ import WasmMessage from '../ConfigEditor/WasmMessage';
 import { useWasmRenderer } from '../ConfigEditor/useWasmRenderer';
 import {
   buildRenderOptions,
-  LIGHT_BACKGROUND_COLOR,
   RENDER_DATA_JSON,
+  withBackground,
 } from '../ConfigEditor/renderDefaults';
 import { convertConfig, parseConfig, stringifyConfig } from '../ConfigEditor/serialize';
 import { getSyntaxError } from '../ConfigEditor/errorPosition';
@@ -72,8 +72,8 @@ function DownloadPngButton({ svg, disabled }) {
   return (
     <button
       type="button"
-      className={classnames(styles.action, {
-        [styles.actionDisabled]: disabled || state === 'exporting',
+      className={classnames('omp-action', {
+        'omp-action--disabled': disabled || state === 'exporting',
       })}
       aria-disabled={disabled || state === 'exporting'}
       onClick={handleClick}
@@ -85,7 +85,7 @@ function DownloadPngButton({ svg, disabled }) {
 
 function OpenInConfiguratorButton({ onClick }) {
   return (
-    <button type="button" className={styles.action} onClick={onClick}>
+    <button type="button" className="omp-action" onClick={onClick}>
       Open in Configurator
     </button>
   );
@@ -141,10 +141,7 @@ function Studio() {
       // terminal background unset (see src/wasm/main.go's renderSVG), so a theme with its own
       // background keeps looking like itself regardless of color mode - only the default,
       // background-less starter actually changes with the toggle.
-      const options =
-        colorModeRef.current === 'light'
-          ? { ...RENDER_OPTIONS, backgroundColor: LIGHT_BACKGROUND_COLOR }
-          : RENDER_OPTIONS;
+      const options = withBackground(RENDER_OPTIONS, colorModeRef.current);
 
       render(text, formatRef.current, RENDER_DATA_JSON, options);
     },

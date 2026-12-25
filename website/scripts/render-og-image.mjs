@@ -24,7 +24,7 @@ import { renderSVG } from './wasm-renderer.mjs';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const WEBSITE_DIR = join(__dirname, '..');
 const SEGMENT_DATA = join(WEBSITE_DIR, 'segment_data.json');
-const FONT = join(WEBSITE_DIR, 'static', 'fonts', 'VictorMono.ttf');
+const FONT = join(WEBSITE_DIR, 'static', 'fonts', 'VictorMono.woff2');
 const OUT = join(WEBSITE_DIR, 'static', 'img', 'og-image.png');
 
 // The canonical Open Graph size. Every consumer crops or letterboxes to its own ratio from this,
@@ -63,7 +63,7 @@ function buildHTML(svg, fontBase64) {
 <style>
   @font-face {
     font-family: "Victor Mono";
-    src: url(data:font/ttf;base64,${fontBase64}) format("truetype");
+    src: url(data:font/woff2;base64,${fontBase64}) format("woff2");
   }
 
   html, body { margin: 0; padding: 0; }

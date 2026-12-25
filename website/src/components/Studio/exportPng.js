@@ -9,7 +9,7 @@
 // attributes assume. The fix - the same one every "SVG to PNG" tool uses - is to embed the font
 // *inside* the SVG as a base64 data URI before rasterizing it, so the image is fully
 // self-contained.
-const FONT_URL = '/fonts/VictorMono.ttf';
+const FONT_URL = '/fonts/VictorMono.woff2';
 
 // Fetched at most once per page load and cached: the font is already sitting in the browser's
 // HTTP cache (the page itself loaded it for the on-screen preview), so this only costs a
@@ -56,7 +56,7 @@ export async function exportSvgAsPng(svgText, filename = 'oh-my-posh-prompt.png'
   // the target is exactly one well-known opening tag, not arbitrary markup.
   const withFont = svgText.replace(
     /(<svg[^>]*>)/,
-    `$1<style>@font-face { font-family: "Victor Mono"; src: url(${fontDataUri}) format("truetype"); }</style>`,
+    `$1<style>@font-face { font-family: "Victor Mono"; src: url(${fontDataUri}) format("woff2"); }</style>`,
   );
 
   const dimensions = svgText.match(SVG_DIMENSIONS_RE);

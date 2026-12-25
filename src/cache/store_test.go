@@ -281,6 +281,57 @@ func TestCloseRefreshesBeforePersistingToAvoidClobber(t *testing.T) {
 	assert.Equal(t, 3, count)
 }
 
+// Two processes persisting at the same time must both keep their data. The daemon saves the prompt's
+// creation time while `print right` is on its way to overwrite the same file.
+func TestCloseWaitsForConcurrentWriter(t *testing.T) {
+	origSession := session
+	t.Cleanup(func() { session = origSession })
+
+	filePath := filepath.Join(t.TempDir(), "session.cache")
+
+	unlock := lockFile(filePath)
+
+	session = Session.new()
+	session.filePath = filePath
+	session.persist = true
+	Session.Set("own_key", "own", INFINITE)
+
+	closed := make(chan struct{})
+	go func() {
+		defer close(closed)
+		Session.close()
+	}()
+
+	select {
+	case <-closed:
+		t.Fatal("the store persisted while another process was writing")
+	case <-time.After(50 * time.Millisecond):
+	}
+
+	writer, err := openFileForWrite(filePath)
+	require.NoError(t, err)
+	require.NoError(t, gob.NewEncoder(writer).Encode(maps.Simple[*Entry[any]]{
+		PROMPTTIMECACHE: {Value: int64(42), Timestamp: time.Now().Unix(), TTL: -1},
+	}))
+	require.NoError(t, writer.Close())
+	require.NoError(t, os.Chtimes(filePath, time.Now(), time.Now()))
+
+	unlock()
+	<-closed
+
+	reader, err := openFile(filePath)
+	require.NoError(t, err)
+	defer reader.Close()
+
+	var onDisk maps.Simple[*Entry[any]]
+	require.NoError(t, gob.NewDecoder(reader).Decode(&onDisk))
+
+	require.Contains(t, onDisk, PROMPTTIMECACHE)
+	assert.Equal(t, int64(42), onDisk[PROMPTTIMECACHE].Value)
+	require.Contains(t, onDisk, "own_key")
+	assert.Equal(t, "own", onDisk["own_key"].Value)
+}
+
 // Guards against a variant of #7758: the serve daemon's Device store (which
 // holds the RELOAD flag config.Get checks in prompt.New to bypass its own
 // config cache) must also see a write from a separate `oh-my-posh enable

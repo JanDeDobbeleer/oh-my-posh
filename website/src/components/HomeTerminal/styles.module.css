@@ -88,6 +88,45 @@
   white-space: pre-wrap;
 }
 
+.transcript {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: calc(7 * var(--terminal-line));
+  margin-bottom: auto;
+  overflow: hidden;
+}
+
+.selected,
+.detail {
+  white-space: pre-wrap;
+}
+
+.selected {
+  color: #4b95e9;
+}
+
+.detail,
+.request,
+.thinking {
+  color: #a5a8c0;
+}
+
+.request {
+  overflow-wrap: anywhere;
+}
+
+.thinking {
+  font-style: italic;
+}
+
+.input {
+  margin: 0.4em 0;
+  padding: 0.2em 0.6em;
+  border-left: 2px solid #4b95e9;
+  background: var(--omp-window-bar);
+}
+
 .cursor {
   display: inline-block;
   width: 0.5455em;
@@ -109,8 +148,8 @@
   }
 }
 
-/* Shells drop the right prompt when the command needs the room. A tooltip is what its scene is
-   about, so it moves to its own line instead. */
+/* Shells drop the right prompt when the command needs the room. A tooltip and an agent's context
+   gauge are what their scenes are about, so they move to their own line instead. */
 @media screen and (max-width: 768px) {
   .window :global(.omp-frame-controls) {
     display: none;
@@ -120,7 +159,7 @@
     display: none;
   }
 
-  .right.tooltip {
+  .right.ownLine {
     display: block;
     position: static;
     text-align: right;

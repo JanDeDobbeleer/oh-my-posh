@@ -21,6 +21,14 @@ test('a scene ends resting on its last prompt', () => {
   assert.ok(!last.entered);
 });
 
+test('a step that waits for no command leads to the next one, and only the last one rests', () => {
+  const [working, rest] = buildTimeline([{}, {}]);
+
+  assert.equal(working.step, 0);
+  assert.equal(rest.step, 1);
+  assert.ok(rest.duration > working.duration);
+});
+
 test('a tooltip shows from the space after the command name until enter', () => {
   const cases = [
     { name: 'with a tooltip', step: { command: 'aws s3', tooltip: '<svg/>' }, shownFor: ['aws ', 'aws s', 'aws s3'] },

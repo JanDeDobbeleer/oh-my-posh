@@ -37,33 +37,3 @@
   font-size: var(--omp-text-body);
   color: var(--omp-text-secondary);
 }
-
-/* Copy / Add to Studio - same micro-label recipe as the format tabs beside them read from
-   (Infima's own .tabs__item, see ConfigEditor/index.js), styled as a bordered pill instead of an
-   underline so the two kinds of control - "pick a language" vs. "do something with this text" -
-   don't visually collapse into one row of identical tabs. */
-.action {
-  padding: 0.1rem 0.4rem;
-  font-family: var(--ifm-font-family-monospace);
-  font-size: var(--omp-label-size);
-  letter-spacing: var(--omp-label-tracking);
-  text-transform: uppercase;
-  color: var(--omp-text-secondary);
-  background: none;
-  border: 1px solid var(--omp-card-border-color);
-  border-radius: var(--omp-radius-sm);
-  cursor: pointer;
-  text-decoration: none;
-}
-
-.action:hover {
-  color: var(--ifm-color-primary);
-  border-color: var(--ifm-color-primary);
-  text-decoration: none;
-}
-
-.actionDisabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  pointer-events: none;
-}

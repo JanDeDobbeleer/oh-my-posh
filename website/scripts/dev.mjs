@@ -10,6 +10,7 @@
 //    every save into a single render.
 //  - Editing export_themes.mjs, font-metrics.mjs or segment_data.json - anything that can change
 //    every theme's render, not just one - falls back to a full `npm run themes`.
+//  - Editing the homepage terminal's scenes re-renders them (`npm run hero`).
 //  - Editing a Go source file under src/ rebuilds the website's generated artifacts (`node
 //    scripts/ensure-artifacts.mjs`), so a renderer change shows up in both the theme gallery and
 //    the in-browser studio without restarting anything.
@@ -218,6 +219,11 @@ const sharedWatcher = chokidar.watch(
 
 sharedWatcher.on('all', () => scheduleSharedWork('themes', fullThemesRegen));
 
+const HERO_SCRIPTS = ['render-hero.mjs', 'hero-scenes.mjs', 'split-prompt.mjs'].map((script) => join(__dirname, script));
+const heroWatcher = chokidar.watch(HERO_SCRIPTS, { ignoreInitial: true, ...POLLING_OPTIONS });
+
+heroWatcher.on('all', () => scheduleSharedWork('hero', () => runNpmScript('hero')));
+
 const wasmWatcher = chokidar.watch([join(SRC_DIR, '**/*.go'), join(SRC_DIR, 'go.mod'), join(SRC_DIR, 'go.sum')], {
   ignored: '**/*_test.go',
   ignoreInitial: true,
@@ -280,6 +286,7 @@ function shutdown(signal) {
   shuttingDown = true;
   themesWatcher.close();
   sharedWatcher.close();
+  heroWatcher.close();
   wasmWatcher.close();
   docusaurus.kill(signal);
 }
@@ -290,6 +297,7 @@ process.on('SIGTERM', () => shutdown('SIGTERM'));
 docusaurus.on('exit', (code, signal) => {
   themesWatcher.close();
   sharedWatcher.close();
+  heroWatcher.close();
   wasmWatcher.close();
 
   if (shuttingDown) {

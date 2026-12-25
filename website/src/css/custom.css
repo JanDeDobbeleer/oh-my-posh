@@ -1,72 +1,179 @@
 /* stylelint-disable docusaurus/copyright-header */
-/* Commit Mono is the site's body and code face. Self-hosted via Fontsource (it's not on
-   Google Fonts) so the site carries no third-party font request for it; only the latin
-   subsets of the four weights the design uses are bundled. */
+/* Instrument Sans is the reading face, Commit Mono the code face. Both come from Fontsource so
+   the site makes no third-party font request; only the latin subset of Commit Mono is bundled. */
+@import "@fontsource-variable/instrument-sans/wght.css";
 @import "@fontsource/commit-mono/latin-400.css";
-@import "@fontsource/commit-mono/latin-500.css";
 @import "@fontsource/commit-mono/latin-600.css";
-@import "@fontsource/commit-mono/latin-700.css";
-/**
- * Any CSS included here will be global. The classic template
- * bundles Infima by default. Infima is a CSS framework designed to
- * work well for content-centric websites.
- */
 
-/* You can override the default Infima variables here. */
+/* VictorMono.woff2 is the Mono patched Nerd Font variant (VictorMono NFM), not
+   the plain one. Both patch the same 11,658 codepoints at the same advance,
+   so nothing about the grid changes - but the plain variant leaves an icon's
+   ink at its natural width while still advancing one cell, and Nerd Font
+   icons are far wider than a cell: U+F07B (folder) inks 1.693 cells, U+F120
+   (terminal) 1.903. That ink runs over whatever follows the icon, which in
+   the theme gallery is the space each segment template writes after it. The
+   Mono variant scales every icon to exactly one cell. Keep this variant when
+   versioning the font up. */
+@font-face {
+  font-family: "Victor Mono";
+  src: url('/fonts/VictorMono.woff2') format("woff2");
+  font-display: swap;
+}
+
+/* The palette is the default theme's: its navy, its light text, and its yellow as the accent. */
 :root {
-  --ifm-color-primary: #1f6fd0;
-  --ifm-color-primary-dark: #1c64bb;
-  --ifm-color-primary-darker: #1a5eb1;
-  --ifm-color-primary-darkest: #164e92;
-  --ifm-color-primary-light: #3c83d8;
-  --ifm-color-primary-lighter: #4e8fdc;
-  --ifm-color-primary-lightest: #76a9e6;
-  --ifm-code-font-size: 95%;
-  /* Everything on this site is sized in rem off this one value, so the body, the sidebar,
-     the cards and the headings move together rather than each being nudged on its own -
-     which is what had 16px body text sitting next to 12.8px card text and reading as two
-     unrelated scales. 14px was tried and read as too small; the ratios below are what
-     matter and they are unchanged. */
-  --ifm-font-size-base: 100%;
-  --ifm-pre-background: var(--omp-card-background);
+  --ifm-color-primary: #1c62bb;
+  --ifm-color-primary-dark: #1958a8;
+  --ifm-color-primary-darker: #18539f;
+  --ifm-color-primary-darkest: #144583;
+  --ifm-color-primary-light: #1f6cce;
+  --ifm-color-primary-lighter: #2071d7;
+  --ifm-color-primary-lightest: #3983e2;
+  --ifm-background-color: #f5f6fb;
+  --ifm-background-surface-color: #fff;
+  --ifm-font-color-base: #262b44;
+  --ifm-heading-color: #262b44;
+  --ifm-color-content: #262b44;
+  --ifm-color-content-secondary: #575d79;
+  --ifm-hover-overlay: #e8eaf5;
+
+  --omp-accent: #f3ae35;
+  --omp-on-accent: #262b44;
+  --omp-line: #d9dcea;
+  --omp-text-secondary: #575d79;
+
+  --omp-window-background: #fff;
+  --omp-window-bar: #eceef7;
+  --omp-window-line: #d9dcea;
+  --omp-window-border: #262b44;
+  --omp-window-text-secondary: #575d79;
+  --omp-frame-shadow: #c3c8de;
 }
 
 html[data-theme="dark"] {
-  --ifm-color-primary: #5c9fee;
-  --ifm-color-primary-dark: #4a91ea;
-  --ifm-color-primary-darker: #3f89e8;
-  --ifm-color-primary-darkest: #1f6ed4;
-  --ifm-color-primary-light: #6eadf1;
-  --ifm-color-primary-lighter: #7ab5f3;
-  --ifm-color-primary-lightest: #a3cbf7;
-  --ifm-pre-background: var(--omp-card-background);
+  --ifm-color-primary: #7db4f4;
+  --ifm-color-primary-dark: #5ea3f1;
+  --ifm-color-primary-darker: #4e9af0;
+  --ifm-color-primary-darkest: #2081ec;
+  --ifm-color-primary-light: #9cc5f7;
+  --ifm-color-primary-lighter: #accef8;
+  --ifm-color-primary-lightest: #dae9fc;
+  --ifm-background-color: #141724;
+  --ifm-background-surface-color: #1b1f30;
+  --ifm-font-color-base: #e0def4;
+  --ifm-heading-color: #e0def4;
+  --ifm-color-content: #e0def4;
+  --ifm-color-content-secondary: #a5a8c0;
+  --ifm-hover-overlay: #232840;
+
+  --omp-line: #2c3148;
+  --omp-text-secondary: #a5a8c0;
 }
 
-/* Card surface: the border/background/radius recipe shared by the homepage feature cards
-   (src/pages/styles.module.css's .card) and the segment catalog's cards
-   (SegmentCatalog/styles.module.css's .item) - previously spelled out by hand in both places,
-   with radii that had quietly drifted apart (9px vs 8px). --omp-card-radius settles on 8px (the
-   segment catalog's) as the one true value going forward. The dark-mode override is the piece
-   most likely to drift again if left duplicated, so it lives here once instead of per-page. */
-:root {
-  --omp-card-border-color: var(--ifm-color-emphasis-300);
-  --omp-card-background: var(--ifm-color-emphasis-100);
-  --omp-card-radius: 8px;
-  --omp-frame-shadow: rgba(15, 23, 34, 0.82);
+/* The homepage terminal and the segment cards stay dark in both color modes, so the dark window
+   is a class as well. --omp-window-background has to match terminal-backgrounds.mjs. */
+html[data-theme="dark"],
+.omp-dark-window {
+  --omp-window-background: #0d0f18;
+  --omp-window-bar: #1a1d2b;
+  --omp-window-line: #2c3148;
+  --omp-window-text-secondary: #a5a8c0;
 }
 
 html[data-theme="dark"] {
-  --omp-card-border-color: rgba(255, 255, 255, 0.8);
+  --omp-window-border: #59607f;
+  --omp-frame-shadow: #30364f;
+}
+
+:root,
+html[data-theme="dark"] {
+  --ifm-font-family-base: "Instrument Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ifm-font-family-monospace: "Commit Mono", "Victor Mono", "Symbols Nerd Font Mono",
+    "Symbols Nerd Font", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ifm-heading-font-weight: 600;
+  --ifm-heading-line-height: 1.15;
+  --ifm-h2-font-size: 1.75rem;
+  --ifm-h3-font-size: 1.35rem;
+  --ifm-code-font-size: 90%;
+  --ifm-link-hover-decoration: underline;
+  --ifm-toc-border-color: var(--omp-line);
+  --ifm-table-border-color: var(--omp-line);
+  --ifm-table-stripe-background: transparent;
+  --ifm-hr-background-color: var(--omp-line);
+  --ifm-hr-height: 1px;
+  --ifm-global-radius: 8px;
+  --ifm-pre-background: var(--omp-window-background);
+  --ifm-code-background: var(--ifm-hover-overlay);
+  --ifm-navbar-height: 4rem;
+  --ifm-navbar-background-color: color-mix(in srgb, var(--ifm-background-color) 88%, transparent);
+  --ifm-navbar-shadow: none;
+  --ifm-navbar-link-color: var(--omp-text-secondary);
+  --ifm-navbar-link-hover-color: var(--ifm-font-color-base);
+  --ifm-dropdown-background-color: var(--ifm-background-surface-color);
+  --ifm-menu-color: var(--omp-text-secondary);
+  --ifm-menu-color-active: var(--ifm-font-color-base);
+  --ifm-menu-color-background-active: var(--ifm-hover-overlay);
+  --ifm-menu-color-background-hover: var(--ifm-hover-overlay);
+
+  --omp-card-border-color: var(--omp-line);
   --omp-card-background: var(--ifm-background-surface-color);
-  --omp-frame-shadow: rgba(255, 255, 255, 0.72);
+  --omp-card-radius: 10px;
+  --omp-radius-sm: 6px;
+  --omp-text-body: 1rem;
+  --omp-text-small: 0.9rem;
+  --omp-space-1: 0.375rem;
+  --omp-space-2: 0.75rem;
+  --omp-space-3: 1.25rem;
+  --omp-page-width: 112rem;
+  --omp-gutter: clamp(1.25rem, 4vw, 5rem);
+  --omp-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  --docsearch-primary-color: var(--ifm-color-primary);
+  --docsearch-searchbox-background: var(--ifm-background-surface-color);
+  --docsearch-searchbox-focus-background: var(--ifm-background-surface-color);
+  --docsearch-text-color: var(--ifm-font-color-base);
+  --docsearch-muted-color: var(--omp-text-secondary);
+  --docsearch-modal-background: var(--ifm-background-color);
+  --docsearch-footer-background: var(--ifm-background-surface-color);
+  --docsearch-hit-background: var(--ifm-background-surface-color);
+  --docsearch-hit-color: var(--ifm-font-color-base);
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+
+/* Infima re-declares the size on the element itself, so the value at the root does not reach it. */
+.markdown h1:first-child {
+  --ifm-h1-font-size: clamp(2.2rem, 3.4vw, 3rem);
+
+  letter-spacing: -0.035em;
+}
+
+.markdown > h2 {
+  --ifm-h2-font-size: 1.75rem;
+}
+
+.markdown > h3 {
+  --ifm-h3-font-size: 1.35rem;
 }
 
 /* Shared "show only the render matching the reader's light/dark toggle" pair - any component
    that ships two pre-rendered SVGs (one per mode) rather than picking one client-side wraps each
-   in one of these instead of introducing its own version: the homepage hero
-   (src/pages/index.js) and the theme gallery (ThemeGallery/index.js) both need it. defaultMode is
-   'light' (docusaurus.config.js), so light is the unadorned baseline here and dark is the
-   html[data-theme="dark"] override, the same convention --omp-card-background above uses.
+   in one of these instead of introducing its own version, like the theme gallery
+   (ThemeGallery/index.js).
    The selector is doubled (.omp-light-only.omp-light-only) to raise specificity to (0,2,0):
    these classes sit alongside a component's own single-class wrapper (e.g. .svgWrapper,
    0,1,0) on the very same element, and CSS modules bundle after custom.css in Docusaurus's
@@ -88,55 +195,248 @@ html[data-theme="dark"] .omp-dark-only.omp-dark-only {
   display: block;
 }
 
-/* Typography and spacing scale for the segment catalog and studio pages (see their own
-   styles.module.css) - collapses the nine near-identical font sizes and the ad-hoc gap values
-   the two pages had each accumulated on their own into one shared set of steps, and points
-   secondary text at emphasis-700 (5.72:1 contrast on white) instead of emphasis-600 (3.06:1,
-   fails WCAG AA). */
-:root {
-  --omp-text-body: 1rem;
-  --omp-label-size: 0.8rem;
-  --omp-label-tracking: 0.12em;
-  --omp-window-title-size: 0.75rem;
-  --omp-window-title-tracking: 0.14em;
-  --omp-window-title-weight: 600;
-  --omp-text-secondary: var(--ifm-color-emphasis-700);
-  --omp-radius-sm: 4px;
-  --omp-space-1: 0.375rem;
-  --omp-space-2: 0.75rem;
-  --omp-space-3: 1.25rem;
+/* The shape every prompt starts with: rounded on the left, a powerline chevron on the right. */
+.omp-button {
+  display: inline-flex;
+  align-items: center;
+  height: 3.1rem;
+  padding: 0 2.1rem 0 1.4rem;
+  border-radius: 1.55rem 0 0 1.55rem;
+  background: var(--omp-accent);
+  clip-path: polygon(0 0, calc(100% - 1.1rem) 0, 100% 50%, calc(100% - 1.1rem) 100%, 0 100%);
+  color: var(--omp-on-accent);
+  font-weight: 600;
+  transition: padding 0.25s var(--omp-ease);
 }
 
-/* Headings, brought closer to the body. Infima's own steps assume a page title that
-   shouts: .markdown h1:first-child overrides itself to 3rem, three times the body text it
-   sits above. These bring the ratio back to something that reads as the same document
-   rather than a banner stapled to it. */
-:root {
-  --ifm-h1-font-size: 1.85rem;
-  --ifm-h2-font-size: 1.45rem;
-  --ifm-h3-font-size: 1.2rem;
+.omp-button:hover {
+  padding-right: 2.7rem;
+  color: var(--omp-on-accent);
+  text-decoration: none;
 }
 
-/* Infima re-declares each of these locally on the element rather than reading the :root
-   value, so overriding it at the root alone leaves markdown headings at their original
-   steps - h2 stayed at 2rem, a hair under h1, which is what made the two indistinguishable
-   in the first pass. Each needs matching at the same selector. */
-.markdown h1:first-child {
-  --ifm-h1-font-size: 2.15rem;
+/* clip-path cuts an outline off along with everything else outside the shape. */
+.omp-button:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 3px var(--omp-on-accent);
 }
 
-.markdown > h2 {
-  --ifm-h2-font-size: 1.5rem;
+.omp-action {
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--omp-line);
+  border-radius: var(--omp-radius-sm);
+  background: var(--ifm-background-surface-color);
+  color: var(--omp-text-secondary);
+  font: 500 var(--omp-text-small)/1.4 var(--ifm-font-family-base);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
 }
 
-.markdown > h3 {
-  --ifm-h3-font-size: 1.2rem;
+.omp-action:hover:not(:disabled) {
+  border-color: var(--omp-window-border);
+  color: var(--ifm-font-color-base);
+  text-decoration: none;
 }
 
-/* Category carets. Infima ships a filled wedge and paints it at a 2rem background size
-   inside a 1.25rem box, so a 24-unit icon is upscaled and reads heavy and soft-edged. This is
-   Lucide's chevron at stroke-width 2 - the shape most doc sites use - rendered at the box's
-   own size so the stroke stays the weight it was drawn at.
+.omp-action:disabled,
+.omp-action--disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.omp-field {
+  display: block;
+  width: 100%;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--omp-line);
+  border-radius: 8px;
+  background: var(--ifm-background-surface-color);
+  color: var(--ifm-font-color-base);
+  font: inherit;
+}
+
+.omp-field::placeholder {
+  color: var(--omp-text-secondary);
+}
+
+/* A terminal window: the one element on the site that gets an outline and a hard shadow. */
+.omp-frame {
+  overflow: hidden;
+  border: 1px solid var(--omp-window-border);
+  border-radius: var(--omp-card-radius);
+  background: var(--omp-window-background);
+  box-shadow: 6px 6px 0 var(--omp-frame-shadow);
+}
+
+.omp-frame-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.9rem;
+  padding: 0 1rem 0 0.5rem;
+  border-bottom: 1px solid var(--omp-window-line);
+  background: var(--omp-window-bar);
+  color: var(--omp-window-text-secondary);
+  font-size: 0.95rem;
+}
+
+.omp-frame-controls {
+  margin-left: auto;
+  font: 0.8rem var(--ifm-font-family-monospace);
+  white-space: nowrap;
+  word-spacing: 0.5rem;
+}
+
+/* The rendered windows carry their own colors, for the files they are exported to. On the site
+   they take the same frame as every other window. */
+.omp-window {
+  stroke: var(--omp-window-border);
+  stroke-opacity: 1;
+}
+
+.omp-window-divider {
+  stroke: var(--omp-window-line);
+  stroke-opacity: 1;
+}
+
+.omp-window-shadow {
+  fill: var(--omp-frame-shadow);
+  fill-opacity: 1;
+}
+
+/* Navbar */
+
+.navbar {
+  border-bottom: 1px solid var(--omp-line);
+}
+
+/* A backdrop filter makes the navbar the containing block of the fixed mobile sidebar inside it. */
+.navbar:not(.navbar-sidebar--show) {
+  backdrop-filter: blur(12px);
+}
+
+.navbar-sidebar {
+  background: var(--ifm-background-color);
+}
+
+.navbar__title {
+  color: var(--ifm-font-color-base);
+  letter-spacing: -0.01em;
+}
+
+.navbar__items > .navbar__link {
+  transition: color 0.15s;
+}
+
+.navbar__link--active {
+  color: var(--ifm-font-color-base);
+}
+
+/* Docs layout */
+
+.docs-wrapper main .container {
+  max-width: var(--omp-page-width);
+  padding: 1rem clamp(1.25rem, 3.5vw, 4rem) 4rem;
+}
+
+@media (min-width: 997px) {
+  /* A page without a table of contents carries no docItemCol class, and may use the full width. */
+  .docs-wrapper main .row:has(> .col--3) {
+    justify-content: space-between;
+  }
+
+  .docs-wrapper main .row:has(> .col--3) > [class*="docItemCol"] {
+    flex: 1 1 0;
+    max-width: 60rem !important;
+  }
+
+  .docs-wrapper main .row > .col--3 {
+    flex: 0 0 17rem;
+    max-width: 17rem;
+  }
+}
+
+.table-of-contents {
+  font-size: var(--omp-text-small);
+}
+
+.table-of-contents__link {
+  color: var(--omp-text-secondary);
+}
+
+.table-of-contents__link--active,
+.table-of-contents__link:hover {
+  color: var(--ifm-font-color-base);
+}
+
+.breadcrumbs__link {
+  padding-inline: 0.4rem;
+  background: none;
+  color: var(--omp-text-secondary);
+  font-size: var(--omp-text-small);
+}
+
+.breadcrumbs__item--active .breadcrumbs__link {
+  background: none;
+  color: var(--ifm-font-color-base);
+}
+
+.breadcrumbs__item:first-child .breadcrumbs__link {
+  padding-left: 0;
+}
+
+.menu {
+  font-weight: 400;
+  scrollbar-color: var(--omp-line) transparent;
+  scrollbar-width: thin;
+}
+
+/* A title that links to its page is still a title. */
+.blog-wrapper [itemprop="headline"] a {
+  color: inherit;
+}
+
+/* Sidebar: the levels are told apart by a guide line, the current page by the accent. */
+
+.theme-doc-sidebar-container {
+  border-right-color: var(--omp-line) !important;
+}
+
+.menu__link {
+  padding: 0.32rem 0.7rem;
+  border-radius: 7px;
+  line-height: 1.4;
+  transition: color 0.15s, background 0.15s;
+}
+
+.menu__link:hover {
+  color: var(--ifm-font-color-base);
+}
+
+.theme-doc-sidebar-item-category-level-1 > .menu__list-item-collapsible > .menu__link,
+.theme-doc-sidebar-item-link-level-1 > .menu__link {
+  color: var(--ifm-font-color-base);
+  font-weight: 600;
+}
+
+.menu__list .menu__list {
+  margin: 0.15rem 0 0.4rem 0.7rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--omp-line);
+}
+
+.menu__list-item-collapsible--active {
+  background: none;
+}
+
+.menu__link--active:not(.menu__link--sublist) {
+  background: var(--ifm-hover-overlay);
+  box-shadow: inset 3px 0 var(--omp-accent);
+}
+
+/* Lucide's chevron, which keeps its stroke weight at this size; Infima's own is a filled wedge that
+   it upscales.
 
    Drawn pointing UP on purpose: Infima rotates it 180deg for the expanded state and 90deg for
    the collapsed one, so supplying a chevron-down here would invert both. The dark-mode filter
@@ -147,14 +447,14 @@ html[data-theme="dark"] .omp-dark-only.omp-dark-only {
 
 .menu__link--sublist-caret:after,
 .menu__caret:before {
-  background-size: 1.25rem 1.25rem;
+  background-size: 1.1rem 1.1rem;
 }
 
 .docusaurus-highlight-code-line {
-  background-color: rgb(72, 77, 91);
   display: block;
   margin: 0 calc(-1 * var(--ifm-pre-padding));
   padding: 0 var(--ifm-pre-padding);
+  background-color: color-mix(in srgb, var(--omp-accent) 16%, transparent);
 }
 
 .badge {
@@ -210,28 +510,53 @@ html[data-theme="dark"] .header-discord-link:before {
     center / contain no-repeat;
 }
 
-/* Admonition */
+/* Admonitions */
 
-div.theme-admonition.theme-admonition-tip.alert.alert--success {
-  background-color: #9ccfd8;
-  border-color: #56949f;
+.theme-admonition {
+  --omp-tone: var(--omp-text-secondary);
+  --ifm-code-background: color-mix(in srgb, var(--omp-tone) 18%, transparent);
+
+  border: 0;
+  border-radius: var(--omp-card-radius);
+  background: color-mix(in srgb, var(--omp-tone) 13%, var(--ifm-background-color));
+  box-shadow: none;
+  color: var(--ifm-font-color-base);
 }
 
-html[data-theme="dark"] div.theme-admonition.theme-admonition-tip {
-  color: #102445;
+.theme-admonition-tip {
+  --omp-tone: #59c9a5;
 }
 
-html[data-theme="dark"] div.theme-admonition.theme-admonition-tip svg {
-  fill: #102445;
+.theme-admonition-info {
+  --omp-tone: #4b95e9;
 }
 
-html[data-theme="dark"] div.theme-admonition.theme-admonition-tip a {
-  color: #102445;
+.theme-admonition-warning,
+.theme-admonition-caution {
+  --omp-tone: var(--omp-accent);
 }
 
-/* Inline code tint inside the tip, Infima's default for this alert type is green. */
-div.theme-admonition.theme-admonition-tip {
-  --ifm-alert-background-color-highlight: rgba(16, 36, 69, 0.1);
+.theme-admonition-danger {
+  --omp-tone: #e5484d;
+}
+
+.theme-admonition [class*="admonitionHeading"] {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.theme-admonition [class*="admonitionIcon"] svg {
+  fill: var(--omp-tone);
+  stroke: none;
+}
+
+.theme-admonition a {
+  color: var(--ifm-color-primary);
+  text-decoration: none;
+}
+
+.theme-admonition a:hover {
+  text-decoration: underline;
 }
 
 iframe.youtube {
@@ -289,50 +614,7 @@ iframe.youtube {
   fill: black;
 }
 
-/* Fonts */
-
-/* VictorMono.ttf is the Mono patched Nerd Font variant (VictorMono NFM), not
-   the plain one. Both patch the same 11,658 codepoints at the same advance,
-   so nothing about the grid changes - but the plain variant leaves an icon's
-   ink at its natural width while still advancing one cell, and Nerd Font
-   icons are far wider than a cell: U+F07B (folder) inks 1.693 cells, U+F120
-   (terminal) 1.903. That ink runs over whatever follows the icon, which in
-   the theme gallery is the space each segment template writes after it. The
-   Mono variant scales every icon to exactly one cell. Keep this variant when
-   versioning the font up. */
-@font-face {
-  font-family: "Victor Mono";
-  src: url('/fonts/VictorMono.ttf') format("truetype");
-  font-display: swap;
-}
-
-:root {
-  --ifm-font-family-monospace: "Commit Mono", "Victor Mono", "Symbols Nerd Font Mono",
-    "Symbols Nerd Font", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --ifm-font-family-base: "Commit Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --ifm-heading-font-weight: 600;
-  --ifm-heading-line-height: 1.2;
-}
-
-h1,
-h2,
-h3 {
-  letter-spacing: -0.02em;
-}
-
-h1,
-h2 {
-  text-wrap: balance;
-}
-
-/* Page header parity: studio.js and segments.js each render a bare <h1>+<p> outside the
-   .markdown wrapper that gives docs pages their 3rem heading (Infima's .markdown h1:first-child),
-   so they were falling back to the plain 2rem h1 and reading as sub-pages of nothing next to the
-   homepage hero (.hero__title, also 3rem). One definition, used by both pages, brings them in
-   line; the breakpoint mirrors Infima's own docs breakpoint instead of inventing a new one. The
-   intro paragraph is capped the same way the homepage subtitle is (52ch) - just wider, since these
-   pages needed room for a plugin-computed count inline with prose - to stop it running the full
-   ~1290px container at 150+ characters per line. */
+/* Code */
 
 code {
   font-family: var(--ifm-font-family-monospace);
@@ -340,40 +622,35 @@ code {
   font-feature-settings: "liga" 0, "calt" 0;
 }
 
-code[class*="language-"],
-pre[class*="language-"] {
-  font-family: var(--ifm-font-family-monospace);
-  font-variant-ligatures: none;
-  font-feature-settings: "liga" 0, "calt" 0;
+code:not([class*="codeBlockLines"]) {
+  padding: 0.12em 0.38em;
+  border: 0;
+  border-radius: 5px;
+  background: var(--ifm-code-background);
 }
 
-/* Hunk's code windows use a compact title bar, a strong outline and a small offset shadow. Keep
-   the treatment in the site's own blue and purple palette while applying it to Docusaurus's
-   generated code block wrappers. */
+/* A code block is a terminal window like every other: title bar, outline and offset shadow. The
+   bar's height mirrors the rendered windows' header (src/svg/window.go's titleOffset: 80 units at
+   the PNG renderer's 48px reference em, i.e. 26.7px at the previews' 16px font size). */
 .theme-code-block {
   position: relative;
   overflow: hidden;
-  border: 1px solid var(--omp-card-border-color) !important;
+  border: 1px solid var(--omp-window-border);
   border-radius: var(--omp-card-radius) !important;
-  box-shadow: 4px 4px 0 var(--omp-frame-shadow) !important;
-  background: var(--omp-card-background) !important;
+  background: var(--omp-window-background) !important;
+  box-shadow: 5px 5px 0 var(--omp-frame-shadow) !important;
 }
 
-html[data-theme="dark"] .theme-code-block {
-  border-color: rgba(255, 255, 255, 0.8) !important;
-  box-shadow: 4px 4px 0 rgba(255, 255, 255, 0.72) !important;
+.theme-code-block::before,
+.theme-code-block [class*="codeBlockTitle"] {
+  height: 1.9rem;
+  border-bottom: 1px solid var(--omp-window-line);
+  background: var(--omp-window-bar);
 }
 
-/* The title bar height mirrors the SVG window chrome's header (src/svg/window.go's
-   titleOffset: 80 units at the PNG renderer's 48px reference em, i.e. 26.7px at the website
-   previews' 16px font size, which render at natural size on desktop). The control glyphs'
-   vertical offset below centers them in that same bar height. */
 .theme-code-block::before {
   content: "";
   display: block;
-  height: 1.67rem;
-  background: var(--omp-card-background);
-  border-bottom: 1px solid var(--omp-card-border-color);
 }
 
 .theme-code-block:has(> [class*="codeBlockTitle"])::before {
@@ -381,256 +658,147 @@ html[data-theme="dark"] .theme-code-block {
 }
 
 .theme-code-block::after {
-  content: "−\00a0\00a0□\00a0\00a0×";
+  content: "− □ ×";
   position: absolute;
-  top: 0.45rem;
-  right: 0.82rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  font-family: var(--ifm-font-family-monospace);
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  color: rgba(15, 23, 34, 0.7);
-  z-index: 1;
-}
-
-html[data-theme="dark"] .theme-code-block::after {
-  color: rgba(255, 255, 255, 0.85);
+  top: 0;
+  right: 0.9rem;
+  color: var(--omp-window-text-secondary);
+  font: 0.75rem/1.9rem var(--ifm-font-family-monospace);
+  word-spacing: 0.45rem;
 }
 
 .theme-code-block [class*="codeBlockTitle"] {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.35rem;
-  padding: 0.45rem 0.9rem;
-  border-bottom: 1px solid var(--omp-card-border-color);
-  background: var(--omp-card-background);
-  color: var(--omp-text-secondary);
-  font-family: var(--ifm-font-family-monospace);
-  font-size: var(--omp-window-title-size);
-  font-weight: var(--omp-window-title-weight);
-  letter-spacing: var(--omp-window-title-tracking);
-  line-height: 1;
-  text-transform: uppercase;
-  min-height: 1.67rem;
+  padding: 0 5rem 0 0.95rem;
+  overflow: hidden;
+  color: var(--omp-window-text-secondary);
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.theme-code-block [class*="codeBlockTitle"]::before {
-  content: "−\00a0\00a0□\00a0\00a0×";
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  margin-left: auto;
-  font-family: var(--ifm-font-family-monospace);
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  color: rgba(15, 23, 34, 0.7);
-}
-
-html[data-theme="dark"] .theme-code-block [class*="codeBlockTitle"]::before {
-  color: rgba(255, 255, 255, 0.85);
-}
-
-.theme-code-block [class*="codeBlockContent"] {
-  position: relative;
+.theme-code-block pre {
+  padding: 1rem 1.1rem;
   border-radius: 0;
-  padding: 0.15rem 0;
-  background: var(--omp-card-background) !important;
-  border: 0 !important;
-  box-shadow: none !important;
-}
-
-.theme-code-block pre.prism-code,
-.theme-code-block pre.prism-code code,
-.theme-code-block code[class*="codeBlockLines"] {
-  background: var(--omp-card-background) !important;
-  border: 0 !important;
-  border-width: 0 !important;
-  box-shadow: none !important;
-}
-
-.theme-code-block pre.prism-code {
-  background-color: var(--omp-card-background) !important;
+  background: transparent !important;
 }
 
 /* The copy/wrap buttons only appear while the block is hovered (or one of them has keyboard
    focus, so tabbing still reaches them) - the framed window reads as a clean render until the
    reader actually needs the actions. */
 .theme-code-block [class*="buttonGroup"] {
-  position: absolute;
-  top: 0.55rem;
-  right: 0.55rem;
-  z-index: 2;
   opacity: 0;
-  visibility: hidden;
   transition: opacity 0.15s ease;
 }
 
 .theme-code-block:hover [class*="buttonGroup"],
 .theme-code-block:focus-within [class*="buttonGroup"] {
   opacity: 1;
-  visibility: visible;
 }
 
 .theme-code-block [class*="buttonGroup"] button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  padding: 0.25rem;
-  border: 1px solid var(--omp-card-border-color);
-  border-radius: 0.35rem;
-  background: rgba(255, 255, 255, 0.28);
-  color: var(--omp-text-secondary);
-  opacity: 0.8;
-}
-
-html[data-theme="dark"] .theme-code-block [class*="buttonGroup"] button {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.theme-code-block [class*="buttonGroup"] button:hover,
-.theme-code-block [class*="buttonGroup"] button:focus-visible {
+  border-color: var(--omp-window-line);
+  border-radius: var(--omp-radius-sm);
+  background: var(--omp-window-bar);
+  color: var(--omp-window-text-secondary);
   opacity: 1;
 }
 
-.theme-code-block pre {
-  border-radius: 0;
-  padding: 0.9rem 0.95rem 1rem;
-}
+/* Tabs */
 
-/* Tabs use the same title-bar rhythm as code blocks, with a blue active rule instead of a
-   separate pill for each item. */
 .tabs {
-  margin-bottom: var(--omp-space-2);
-  border-bottom: 1px solid var(--omp-card-border-color);
   gap: 0;
+  margin-bottom: var(--omp-space-2);
+  border-bottom: 1px solid var(--omp-line);
+  scrollbar-width: none;
 }
 
 .tabs__item {
-  border-bottom: 3px solid transparent;
-  border-radius: 0;
   padding: var(--omp-space-1) var(--omp-space-2);
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
   color: var(--omp-text-secondary);
-  font-family: var(--ifm-font-family-monospace);
-  font-size: var(--omp-window-title-size);
-  font-weight: var(--omp-window-title-weight);
-  letter-spacing: var(--omp-window-title-tracking);
-  text-transform: uppercase;
+  font-size: var(--omp-text-small);
+  font-weight: 500;
+  transition: color 0.15s;
 }
 
 .tabs__item:hover {
-  background: var(--omp-card-background);
-  color: var(--ifm-color-primary);
+  background: none;
+  color: var(--ifm-font-color-base);
 }
 
 .tabs__item--active {
-  border-bottom-color: var(--ifm-color-primary);
-  color: var(--ifm-color-primary);
+  border-bottom-color: var(--omp-accent);
+  color: var(--ifm-font-color-base);
 }
 
-.theme-code-block code:not([class*="language-"]) {
-  border: none !important;
-  border-radius: 0;
-  background: transparent !important;
-  padding: 0;
-}
-
-/* Admonitions override this variable, so inline code inside them matches their colors. */
-:root,
-html[data-theme="dark"] {
-  --ifm-code-background: var(--omp-card-background);
-}
-
-code:not([class*="language-"]) {
-  border: 1px solid var(--omp-card-border-color);
-  border-radius: var(--omp-radius-sm);
-  background: var(--ifm-code-background);
-  padding: 0.1rem 0.3rem;
-}
+/* Tables: rules between the rows only. */
 
 table {
-  /* We need this to be able to use border-radius. */
-  border-collapse: separate;
+  font-size: 0.95rem;
+}
 
-  /* Add a 1px border spacing for out box-shadow to fit into. Increase this if you want to increase the border width. */
-  border-spacing: 1px;
+table thead tr {
+  border-bottom: 1px solid var(--omp-window-border);
 }
 
 table th,
 table td {
-  /* Remove any borders from our stylesheet. */
   border: 0;
-
-  /* Use the spread value on the box-shadow to set the border width. */
-  box-shadow: 0 0 0 1px var(--ifm-table-border-color);
+  border-bottom: 1px solid var(--omp-line);
+  text-align: left;
 }
 
-table th:first-child {
-  border-top-left-radius: 6.4px;
+table th {
+  color: var(--omp-text-secondary);
+  font-weight: 500;
 }
 
-table th:last-child {
-  border-top-right-radius: 6.4px;
-}
+/* Docs prev/next pagination */
 
-table tr:last-child td:first-child {
-  border-bottom-left-radius: 6.4px;
-}
-
-table tr:last-child td:last-child {
-  border-bottom-right-radius: 6.4px;
-}
-
-/* Docs prev/next pagination (Infima's .pagination-nav, rendered by theme-classic's DocPaginator -
-   global classes, not CSS modules, so no hashed name to work around here). Infima's defaults
-   (1rem padding, a 1rem label, a 0.875rem sublabel) were sized for a generic doc footer and read
-   as oversized next to this site's own type scale. Padding steps down to --omp-space-2, the title
-   to --omp-text-body, and the "Previous"/"Next" sublabel is rebuilt as the same micro-label recipe
-   already used for SegmentCatalog's facet legends and the studio's pane labels (monospace, tracked,
-   uppercase, --omp-text-secondary) instead of a plain semibold line - consistent with the rest of
-   the site rather than a one-off shrink. Padding uses --omp-space-2 rather than --omp-space-1 so
-   the click target stays comfortable on both a long and a short doc page. */
 .pagination-nav__link {
-  padding: var(--omp-space-2);
-  border-color: var(--omp-card-border-color);
+  padding: 0.9rem 1.1rem;
+  border-color: var(--omp-line);
   border-radius: var(--omp-card-radius);
+  background: var(--ifm-background-surface-color);
+  transition: border-color 0.15s;
 }
 
-.pagination-nav__label {
-  font-size: var(--omp-text-body);
+.pagination-nav__link:hover {
+  border-color: var(--omp-window-border);
 }
 
 .pagination-nav__sublabel {
-  font-family: var(--ifm-font-family-monospace);
-  font-size: var(--omp-label-size);
-  letter-spacing: var(--omp-label-tracking);
-  text-transform: uppercase;
+  margin-bottom: 0.1rem;
   color: var(--omp-text-secondary);
+  font-size: var(--omp-text-small);
   font-weight: 400;
-  margin-bottom: var(--omp-space-1);
 }
 
-/* The footer takes the navbar's surface, in whichever colour mode is active. Both are chrome
-   bracketing the page, so a footer on its own palette (Infima's .footer--dark, which the config
-   no longer asks for - see docusaurus.config.js) read as a slab bolted to the bottom, especially
-   in light mode where it stayed dark while everything above it was white. Mapping the footer's
-   own tokens to the navbar's, rather than restating colours, means a later navbar change carries
-   to the footer for free. The box-shadow is the navbar's --ifm-navbar-shadow with its offset
-   flipped, so the hairline that separates the navbar from the page below it separates the footer
-   from the page above it - which in light mode is the only thing distinguishing either of them
-   from a white page. */
+/* Footer: the page's own surface, set apart by a line like the navbar. */
+
 .footer {
-  --ifm-footer-background-color: var(--ifm-navbar-background-color);
-  --ifm-footer-color: var(--ifm-navbar-link-color);
-  --ifm-footer-title-color: var(--ifm-navbar-link-color);
-  --ifm-footer-link-color: var(--ifm-navbar-link-color);
-  box-shadow: 0 -1px 2px 0 #0000001a;
+  --ifm-footer-background-color: var(--ifm-background-color);
+  --ifm-footer-color: var(--omp-text-secondary);
+  --ifm-footer-title-color: var(--ifm-font-color-base);
+  --ifm-footer-link-color: var(--omp-text-secondary);
+
+  border-top: 1px solid var(--omp-line);
+  font-size: 0.95rem;
+}
+
+.footer .container {
+  max-width: var(--omp-page-width);
+  padding: 0 var(--omp-gutter);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

@@ -1,0 +1,77 @@
+.list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 1.5rem;
+  align-self: start;
+}
+
+.list button {
+  padding: 0.55rem 0;
+  overflow: hidden;
+  border: 0;
+  border-bottom: 1px solid var(--omp-line);
+  background: none;
+  color: var(--omp-text-secondary);
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s, padding 0.25s var(--omp-ease);
+}
+
+.list button:hover,
+.list button[aria-pressed="true"] {
+  color: var(--ifm-font-color-base);
+}
+
+.list button[aria-pressed="true"] {
+  padding-left: 0.8rem;
+  box-shadow: inset 3px 0 var(--omp-accent);
+}
+
+.window {
+  display: flex;
+  flex-direction: column;
+  color: #e0def4;
+}
+
+.title {
+  padding-left: 0.6rem;
+}
+
+.screen {
+  flex: 1;
+  min-height: 15rem;
+  padding: 1.5rem;
+  font-family: "Victor Mono", monospace;
+  font-size: clamp(0.7rem, 1.05vw, 1.15rem);
+  line-height: 1.6909;
+  font-variant-ligatures: none;
+  animation: enter 0.35s var(--omp-ease);
+}
+
+.line,
+.output {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.output {
+  color: #a5a8c0;
+}
+
+.cursor {
+  display: inline-block;
+  width: 0.5455em;
+  height: 1.2em;
+  background: currentColor;
+  vertical-align: -0.25em;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+}

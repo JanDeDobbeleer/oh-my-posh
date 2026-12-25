@@ -1,19 +1,19 @@
 /**
- * .menu and .menuWithAnnouncementBar are copied verbatim from
+ * .menu and .menuWithAnnouncementBar are copied from
  * @docusaurus/theme-classic 3.10.2's own
  * theme/DocSidebar/Desktop/Content/styles.module.css. That file is a CSS
  * module local to the upstream component (not importable from here), so its
- * two rules are re-declared as-is. Re-check against upstream on a major
+ * two rules are re-declared here, with roomier padding. Re-check against upstream on a major
  * Docusaurus upgrade.
  */
 @media (min-width: 997px) {
   .menu {
     flex-grow: 1;
-    padding: 0.5rem;
+    padding: 1.25rem 0.75rem 3rem 1rem;
   }
   @supports (scrollbar-gutter: stable) {
     .menu {
-      padding: 0.5rem 0 0.5rem 0.5rem;
+      padding: 1.25rem 0.5rem 3rem 1rem;
       scrollbar-gutter: stable;
     }
   }
@@ -37,22 +37,9 @@
   border: 0;
 }
 
-/* Same visual recipe as SegmentCatalog/styles.module.css's .search (border,
-   radius and background all trace back to the shared --omp-card-* tokens) -
-   the sidebar filter and the segment catalog's own search box should read as
-   the same affordance. margin-bottom (rather than a wrapping row) is enough
-   spacing since the surrounding <nav> already carries its own 0.5rem inset. */
 .filterInput {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  margin-bottom: var(--omp-space-1);
-  padding: 0.45rem 0.65rem;
-  font-size: var(--omp-text-body);
-  border: 1px solid var(--omp-card-border-color);
-  border-radius: var(--omp-card-radius);
-  background: var(--ifm-background-color);
-  color: var(--ifm-font-color-base);
+  margin-bottom: 1rem;
+  padding-block: 0.4rem;
 }
 
 .noResults {

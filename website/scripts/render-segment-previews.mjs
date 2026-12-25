@@ -12,8 +12,8 @@
 //   2. wraps it as the lone segment of a minimal version-4 config, one "left"-aligned block;
 //   3. shells out to the oh-my-posh CLI (see buildPoshArgs below - same flags/font metrics as
 //      export_themes.mjs, so a segment preview and a theme-gallery render use an identical grid)
-//      to export that config to SVG twice - once unchanged, once with a light canvas background
-//      (see CONFIG.LIGHT_BACKGROUND) - fed by the same website/segment_data.json every theme
+//      to export that config to SVG twice - once on each of the site's terminal backgrounds
+//      (see terminal-backgrounds.mjs) - fed by the same website/segment_data.json every theme
 //      preview already renders from;
 //   4. writes generated/segment-previews.json keyed by doc id (the frontmatter `id:`, exposed by
 //      the doc page's own useDoc() as frontMatter.id - see Config.js), each entry a
@@ -36,8 +36,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { asyncPool, CONFIG as EXPORT_THEMES_CONFIG } from '../export_themes.mjs';
+import { asyncPool } from '../export_themes.mjs';
 import { VICTOR_MONO } from '../font-metrics.mjs';
+import { TERMINAL_BACKGROUND } from '../terminal-backgrounds.mjs';
+import { splitPrompt } from './split-prompt.mjs';
 
 const execFileAsync = promisify(execFile);
 const __filename = fileURLToPath(import.meta.url);
@@ -46,6 +48,9 @@ const __dirname = dirname(__filename);
 const CONFIG = {
   DOCS_DIR: join(__dirname, '../docs/segments'),
   OUTPUT_FILE: join(__dirname, '../generated/segment-previews.json'),
+  // The bare prompt and template of every segment, for the cards that show many at once. A file of
+  // its own because the previews above, with a whole window per color mode, are six times its size.
+  PROMPTS_FILE: join(__dirname, '../generated/segment-prompts.json'),
   SEGMENT_DATA_FILE: join(__dirname, '../segment_data.json'),
   CONCURRENCY: 8,
   FONT_FAMILY: VICTOR_MONO.FONT_FAMILY,
@@ -53,11 +58,6 @@ const CONFIG = {
   LINE_HEIGHT: VICTOR_MONO.LINE_HEIGHT,
   FILL_ASCENT: VICTOR_MONO.FILL_ASCENT,
   FILL_DESCENT: VICTOR_MONO.FILL_DESCENT,
-  // Infima's own light-theme background - same value export_themes.mjs's LIGHT_BACKGROUND
-  // renders the theme gallery/hero's light variant against, reused here so a segment doc's
-  // static preview switches with the site's own dark/light toggle instead of always looking
-  // like a dark-mode terminal (see Config.js's <EditableConfig/>).
-  LIGHT_BACKGROUND: EXPORT_THEMES_CONFIG.LIGHT_BACKGROUND,
 };
 
 // Same override hook export_themes.mjs offers: point at a locally built binary instead of
@@ -70,10 +70,6 @@ const PREVIEW_COLUMNS = 64;
 
 const NOT_A_SEGMENT_DOC = new Set(['overview.mdx']);
 
-// backgroundColor is optional (see CONFIG.LIGHT_BACKGROUND) - it is what makes a segment's
-// light-mode render actually light when its theme sets no terminal background of its own; a
-// segment whose sample config does set one is unaffected either way, since --background-color
-// always loses to a real terminal background (config_export_image.go).
 function buildPoshArgs(configPath, outputPath, backgroundColor) {
   return [
     'config',
@@ -86,7 +82,7 @@ function buildPoshArgs(configPath, outputPath, backgroundColor) {
     `--line-height=${CONFIG.LINE_HEIGHT}`,
     `--fill-ascent=${CONFIG.FILL_ASCENT}`,
     `--fill-descent=${CONFIG.FILL_DESCENT}`,
-    ...(backgroundColor ? [`--background-color=${backgroundColor}`] : []),
+    `--background-color=${backgroundColor}`,
     // Narrower than the gallery's 120. A theme fills the width; one segment occupies a
     // fraction of it, so at 120 columns the preview is mostly empty terminal and the
     // segment renders small enough to squint at. 64 is the smallest width at which none of
@@ -254,6 +250,13 @@ function extractSegmentConfig(content) {
   return { segment };
 }
 
+const TEMPLATE_ERROR = 'unable to create text based on template';
+
+// A sample the recorded data cannot fill has nothing to show on a card.
+function cutPrompt(svg) {
+  return svg.includes(TEMPLATE_ERROR) ? null : splitPrompt(svg, VICTOR_MONO).left;
+}
+
 function buildPromptConfig(segment) {
   return {
     version: 4,
@@ -321,12 +324,12 @@ async function renderSegmentPreview(doc) {
       // Two renders of the same config, same as export_themes.mjs's own dark/light pair - so a
       // segment doc's static "Sample Configuration" preview switches with the site's own toggle
       // instead of always looking like a dark-mode terminal (see Config.js's <EditableConfig/>).
-      svg = await renderOnce(tmpConfigPath, tmpOutputPath, doc.fileName);
+      svg = await renderOnce(tmpConfigPath, tmpOutputPath, doc.fileName, TERMINAL_BACKGROUND.dark);
       svgLight = await renderOnce(
         tmpConfigPath,
         tmpOutputPathLight,
         `${doc.fileName} (light)`,
-        CONFIG.LIGHT_BACKGROUND,
+        TERMINAL_BACKGROUND.light,
       );
     } catch (error) {
       return { doc, error: error.message };
@@ -374,6 +377,11 @@ async function main() {
     }
 
     await promises.writeFile(CONFIG.OUTPUT_FILE, JSON.stringify(manifest));
+
+    const prompts = Object.fromEntries(
+      rendered.map(({ id, segment, svg }) => [id, { prompt: cutPrompt(svg), template: segment.template }]),
+    );
+    await promises.writeFile(CONFIG.PROMPTS_FILE, JSON.stringify(prompts));
 
     console.log(`Successfully rendered ${rendered.length}/${docs.length} segment previews to ${CONFIG.OUTPUT_FILE}`);
 

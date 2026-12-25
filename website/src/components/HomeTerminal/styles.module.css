@@ -1,0 +1,128 @@
+/* The terminal stays dark in both color modes: the prompts are rendered for this background. */
+.window {
+  width: 100%;
+  color: #e0def4;
+}
+
+.titleBar {
+  padding-left: 0.6rem;
+}
+
+.scenes {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.scene {
+  padding: 0.75rem 0.9rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.scene:hover {
+  color: #fff;
+}
+
+.scene[aria-pressed="true"] {
+  background: linear-gradient(var(--omp-accent), var(--omp-accent)) bottom / 100% 2px no-repeat;
+  color: #fff;
+}
+
+.scene:focus-visible,
+.toggle:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+}
+
+.toggle {
+  display: flex;
+  padding: 0.35rem;
+  border: 0;
+  border-radius: var(--omp-radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  color: #fff;
+}
+
+/* Every prompt is sized in em, so this font size scales the whole terminal. The line height is
+   Victor Mono's own (font-metrics.mjs), which is what the prompts are drawn at. */
+.screen {
+  --terminal-line: 1.6909em;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: calc(10 * var(--terminal-line) + 3rem);
+  padding: 1.5rem;
+  overflow: hidden;
+  font-family: "Victor Mono", monospace;
+  font-size: clamp(0.7rem, 1.05vw, 1.2rem);
+  font-variant-ligatures: none;
+  line-height: var(--terminal-line);
+}
+
+/* Content starts at the top and only scrolls, like a terminal, once it outgrows the screen. */
+.lines {
+  margin-bottom: auto;
+}
+
+.line {
+  position: relative;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.output {
+  color: #a5a8c0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.cursor {
+  display: inline-block;
+  width: 0.5455em;
+  height: 1.2em;
+  background: currentColor;
+  vertical-align: -0.25em;
+  animation: blink 1.1s steps(1, end) infinite;
+}
+
+.right {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Shells drop the right prompt when the command needs the room. A tooltip is what its scene is
+   about, so it moves to its own line instead. */
+@media screen and (max-width: 768px) {
+  .window :global(.omp-frame-controls) {
+    display: none;
+  }
+
+  .right {
+    display: none;
+  }
+
+  .right.tooltip {
+    display: block;
+    position: static;
+    text-align: right;
+  }
+}

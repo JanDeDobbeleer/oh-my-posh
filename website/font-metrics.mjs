@@ -12,7 +12,7 @@
 // with no embedding/subsetting/data-URI of their own.
 //
 // The four metrics are read from VictorMonoNerdFontMono-Regular.ttf (the Mono patched variant
-// static/fonts/VictorMono.ttf ships - see the note above the @font-face in src/css/custom.css for
+// static/fonts/VictorMono.woff2 ships - see the note above the @font-face in src/css/custom.css for
 // why that variant): the svg package's --cell-width/--line-height defaults are Hack Nerd Font's
 // ratios (src/svg/svg.go's defaultCellWidth/defaultLineHeight), correct for the CLI's own default
 // font stack but wrong for Victor Mono, which this build actually renders in. Passing these

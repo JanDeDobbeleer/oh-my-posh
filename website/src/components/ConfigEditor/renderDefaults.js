@@ -3,6 +3,7 @@
 // the renderer the exact same sample machine and font metrics rather than each hand-rolling its
 // own and quietly drifting apart.
 import { VICTOR_MONO } from '../../../font-metrics.mjs';
+import { TERMINAL_BACKGROUND } from '../../../terminal-backgrounds.mjs';
 import segmentData from '../../../segment_data.json';
 
 // Same synthetic data the theme gallery and the build-time segment previews render with (see
@@ -28,11 +29,8 @@ export function buildRenderOptions(columns) {
   };
 }
 
-// Infima's own light-theme background (no --ifm-background-color override lives in
-// custom.css) - same value export_themes.mjs's LIGHT_BACKGROUND renders the gallery/hero's
-// light variant against, so the studio's live preview matches every other build-time render
-// that already follows the site's color mode. Passed as the wasm render() call's own
-// options.backgroundColor (see src/wasm/main.go), which only ever fills in for a theme that
-// leaves its own terminal background unset - a theme with its own background (e.g.
-// tokyonight_storm) keeps looking like itself in the studio regardless of color mode.
-export const LIGHT_BACKGROUND_COLOR = '#ffffff';
+// Passed to the wasm render() call as options.backgroundColor (see src/wasm/main.go), which only
+// fills in for a config that leaves its own terminal background unset.
+export function withBackground(options, colorMode) {
+  return { ...options, backgroundColor: TERMINAL_BACKGROUND[colorMode] };
+}

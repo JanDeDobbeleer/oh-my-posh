@@ -43,6 +43,7 @@ type Environment interface {
 	Host() (string, error)
 	GOOS() string
 	Shell() string
+	ParentProcesses() []string
 	Platform() string
 	StatusCodes() (int, string)
 	HasFiles(pattern string) bool

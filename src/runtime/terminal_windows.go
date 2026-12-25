@@ -69,6 +69,11 @@ func (term *Terminal) QueryMediaPlayer(player string) (*MediaInfo, error) {
 	return info, err
 }
 
+// Nothing asks for them on Windows, where an SSH login always has the SSH variables.
+func (term *Terminal) ParentProcesses() []string {
+	return nil
+}
+
 func (term *Terminal) IsWsl() bool {
 	defer log.Trace(time.Now())
 	return false

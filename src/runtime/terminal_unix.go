@@ -4,6 +4,7 @@ package runtime
 
 import (
 	"errors"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -21,6 +22,38 @@ func (term *Terminal) QueryWindowTitles(_, _ string) (string, error) {
 
 func (term *Terminal) QueryMediaPlayer(_ string) (*MediaInfo, error) {
 	return nil, &NotImplemented{}
+}
+
+func (term *Terminal) shellProcessName() string {
+	name, _, err := processInfo(os.Getppid())
+	if err != nil {
+		log.Error(err)
+	}
+
+	return name
+}
+
+func (term *Terminal) ParentProcesses() []string {
+	if term.CmdFlags != nil && term.CmdFlags.DataOnly {
+		return nil
+	}
+	defer log.Trace(time.Now())
+
+	var names []string
+
+	for pid := os.Getppid(); pid > 0; {
+		name, parent, err := processInfo(pid)
+		if err != nil {
+			log.Error(err)
+			break
+		}
+
+		names = append(names, name)
+		pid = parent
+	}
+
+	log.Debug(strings.Join(names, ", "))
+	return names
 }
 
 func (term *Terminal) IsWsl() bool {

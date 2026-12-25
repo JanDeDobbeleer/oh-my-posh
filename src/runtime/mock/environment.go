@@ -172,6 +172,11 @@ func (env *Environment) HasParentFilePath(parent string, followSymlinks bool) (*
 	return args.Get(0).(*runtime.FileInfo), args.Error(1)
 }
 
+func (env *Environment) ParentProcesses() []string {
+	args := env.Called()
+	return args.Get(0).([]string)
+}
+
 func (env *Environment) StackCount() int {
 	args := env.Called()
 	return args.Int(0)

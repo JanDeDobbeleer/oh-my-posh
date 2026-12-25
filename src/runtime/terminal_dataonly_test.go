@@ -62,6 +62,10 @@ func TestTerminalDataOnlyRefusesEveryProbe(t *testing.T) {
 		require.ErrorIs(t, err, errDataOnly)
 	})
 
+	t.Run("ParentProcesses", func(t *testing.T) {
+		assert.Empty(t, term.ParentProcesses())
+	})
+
 	t.Run("HasParentFilePath", func(t *testing.T) {
 		info, err := term.HasParentFilePath("go.mod", false)
 		assert.Nil(t, info)

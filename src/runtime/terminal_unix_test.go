@@ -3,12 +3,61 @@
 package runtime
 
 import (
+	"encoding/json"
 	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"testing"
 
 	"github.com/shirou/gopsutil/v4/mem"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
+
+// Runs itself as a child and a grandchild. The child has the name of the case,
+// and the grandchild reports its parent processes.
+func TestParentProcesses(t *testing.T) {
+	const generationKey = "OMP_TEST_GENERATION"
+
+	rerun := func(program, generation string) ([]byte, error) {
+		cmd := exec.CommandContext(t.Context(), program, "-test.run=^TestParentProcesses$")
+		cmd.Env = append(os.Environ(), generationKey+"="+generation)
+		return cmd.Output()
+	}
+
+	term := &Terminal{}
+
+	switch os.Getenv(generationKey) {
+	case "child":
+		report, _ := rerun(os.Args[0], "grandchild")
+		_, _ = os.Stdout.Write(report)
+		os.Exit(0)
+	case "grandchild":
+		_ = json.NewEncoder(os.Stdout).Encode(term.ParentProcesses())
+		os.Exit(0)
+	}
+
+	program, err := os.ReadFile(os.Args[0])
+	require.NoError(t, err)
+
+	for _, name := range []string{"tmux: server", "(sd-pam)", "a) S 1 (b"} {
+		t.Run(name, func(t *testing.T) {
+			child := filepath.Join(t.TempDir(), name)
+			require.NoError(t, os.WriteFile(child, program, 0o700))
+
+			report, err := rerun(child, "child")
+			require.NoError(t, err)
+
+			var parents []string
+			require.NoError(t, json.Unmarshal(report, &parents))
+			require.Greater(t, len(parents), 2)
+
+			assert.Equal(t, name, parents[0])
+			assert.Equal(t, term.ParentProcesses(), parents[2:])
+		})
+	}
+}
 
 func TestSetSwapMemory(t *testing.T) {
 	cases := []struct {

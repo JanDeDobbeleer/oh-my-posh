@@ -51,9 +51,7 @@ export default function SegmentCarousel() {
       <div className={styles.header}>
         <div>
           <h2>Segments for every use case</h2>
-          <p>
-            Each one shows a single piece of information, only when you need it. A template decides how it reads.
-          </p>
+          <p>Each one shows a single piece of information, only when you need it.</p>
         </div>
         <div className={styles.arrows}>
           <Link to="/docs/segments/overview">Browse all segments</Link>

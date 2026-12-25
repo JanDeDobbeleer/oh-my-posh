@@ -58,7 +58,7 @@ func TestLoadGitConfig(t *testing.T) {
 	assert.Equal(t, "false", file.Section("core").Key("bare").String())
 }
 
-func TestLoadGitConfigNameCase(t *testing.T) {
+func TestLoadGitConfigSyntax(t *testing.T) {
 	cases := []struct {
 		Case     string
 		Src      string
@@ -70,6 +70,19 @@ func TestLoadGitConfigNameCase(t *testing.T) {
 		{Case: "upper case section", Src: "[Core]\n\texcludesFile = ~/.gitignore\n", Section: "core", Key: "excludesfile", Expected: "~/.gitignore"},
 		{Case: "subsection keeps its case", Src: "[Branch \"Main\"]\n\tRemote = origin\n", Section: `branch "Main"`, Key: "remote", Expected: "origin"},
 		{Case: "other subsection case", Src: "[branch \"Main\"]\n\tremote = origin\n", Section: `branch "main"`, Key: "remote", Expected: ""},
+		{Case: "plain", Src: "[s]\n\tkey = refs/heads/main\n", Section: "s", Key: "key", Expected: "refs/heads/main"},
+		{Case: "trailing comment", Src: "[s]\n\tkey = origin ; comment\n", Section: "s", Key: "key", Expected: "origin"},
+		{Case: "trailing hash comment", Src: "[s]\n\tkey = origin # comment\n", Section: "s", Key: "key", Expected: "origin"},
+		{Case: "quoted hash", Src: "[s]\n\tkey = " + `"refs/heads/fix/#123"` + "\n", Section: "s", Key: "key", Expected: "refs/heads/fix/#123"},
+		{Case: "quoted semicolon", Src: "[s]\n\tkey = " + `"~/my;ignore"` + "\n", Section: "s", Key: "key", Expected: "~/my;ignore"},
+		{Case: "quoted then comment", Src: "[s]\n\tkey = " + `"a#b" # comment` + "\n", Section: "s", Key: "key", Expected: "a#b"},
+		{Case: "partially quoted", Src: "[s]\n\tkey = " + `refs/heads/"fix#1"` + "\n", Section: "s", Key: "key", Expected: "refs/heads/fix#1"},
+		{Case: "quoted whitespace kept", Src: "[s]\n\tkey = " + `" padded "` + "\n", Section: "s", Key: "key", Expected: " padded "},
+		{Case: "inner whitespace kept", Src: "[s]\n\tkey = two  words   \n", Section: "s", Key: "key", Expected: "two  words"},
+		{Case: "escaped backslash", Src: "[s]\n\tkey = " + `"C:\\Users\\me\\.gitignore"` + "\n", Section: "s", Key: "key", Expected: `C:\Users\me\.gitignore`},
+		{Case: "escaped quote", Src: "[s]\n\tkey = " + `"say \"hi\""` + "\n", Section: "s", Key: "key", Expected: `say "hi"`},
+		{Case: "escaped tab", Src: "[s]\n\tkey = " + `a\tb` + "\n", Section: "s", Key: "key", Expected: "a\tb"},
+		{Case: "single quotes are literal", Src: "[s]\n\tkey = 'value'\n", Section: "s", Key: "key", Expected: "'value'"},
 	}
 
 	for _, tc := range cases {

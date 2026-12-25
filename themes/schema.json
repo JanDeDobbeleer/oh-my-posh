@@ -762,6 +762,12 @@
             "properties": {
               "options": {
                 "properties": {
+                  "fetch_apphost": {
+                    "type": "boolean",
+                    "title": "Fetch AppHost",
+                    "description": "Use the Aspire CLI for AppHost discovery, with file fallback.",
+                    "default": false
+                  },
                   "fetch_running": {
                     "type": "boolean",
                     "title": "Fetch Running",
@@ -858,11 +864,18 @@
                     "type": "string",
                     "title": "Source",
                     "description": "Sources to get subscription information from. Can be any of the following values, joined by | to loop multiple sources for context. cli: fetch the information from the CLI config; pwsh: fetch the information from the PowerShell Module config.",
-                    "default": "first_match",
-                    "enum": [
-                      "cli",
-                      "pwsh"
-                    ]
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "cli",
+                          "pwsh"
+                        ]
+                      },
+                      {
+                        "pattern": "^(cli|pwsh)(\\|(cli|pwsh))*$"
+                      }
+                    ],
+                    "default": "cli|pwsh"
                   }
                 },
                 "unevaluatedProperties": false
@@ -1531,12 +1544,19 @@
                   "type": {
                     "type": "string",
                     "title": "Connection type",
-                    "description": "The connection type to display.",
-                    "enum": [
-                      "ethernet",
-                      "wifi",
-                      "cellular",
-                      "bluetooth"
+                    "description": "The connection type to display. Can be a single value or multiple joined by |, the first to resolve is shown.",
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "ethernet",
+                          "wifi",
+                          "cellular",
+                          "bluetooth"
+                        ]
+                      },
+                      {
+                        "pattern": "^(ethernet|wifi|cellular|bluetooth)(\\|(ethernet|wifi|cellular|bluetooth))*$"
+                      }
                     ],
                     "default": "wifi|ethernet"
                   }
@@ -2073,6 +2093,16 @@
             "properties": {
               "options": {
                 "properties": {
+                  "source": {
+                    "type": "string",
+                    "title": "Source",
+                    "description": "Where to get the information from. cli: fetch the information using the git CLI; pwsh: fetch the information from the posh-git PowerShell Module.",
+                    "enum": [
+                      "cli",
+                      "pwsh"
+                    ],
+                    "default": "cli"
+                  },
                   "native_status": {
                     "type": "boolean",
                     "title": "Use the Native Status Engine",
@@ -2507,6 +2537,10 @@
                       "POST"
                     ],
                     "default": "GET"
+                  },
+                  "http_timeout": {
+                    "$ref": "#/definitions/http_timeout",
+                    "default": 10000
                   }
                 },
                 "unevaluatedProperties": false
@@ -3061,6 +3095,48 @@
                     "title": "Headers",
                     "description": "A key, value map of Headers to send with the request.",
                     "default": {}
+                  },
+                  "doubleup_icon": {
+                    "type": "string",
+                    "title": "Double Up Icon",
+                    "description": "The icon to use when the glucose trend is rising very fast, available in template as .TrendIcon.",
+                    "default": "\u2191\u2191"
+                  },
+                  "singleup_icon": {
+                    "type": "string",
+                    "title": "Single Up Icon",
+                    "description": "The icon to use when the glucose trend is rising fast, available in template as .TrendIcon.",
+                    "default": "\u2191"
+                  },
+                  "fortyfiveup_icon": {
+                    "type": "string",
+                    "title": "Forty Five Up Icon",
+                    "description": "The icon to use when the glucose trend is rising, available in template as .TrendIcon.",
+                    "default": "\u2197"
+                  },
+                  "flat_icon": {
+                    "type": "string",
+                    "title": "Flat Icon",
+                    "description": "The icon to use when the glucose trend is steady, available in template as .TrendIcon.",
+                    "default": "\u2192"
+                  },
+                  "fortyfivedown_icon": {
+                    "type": "string",
+                    "title": "Forty Five Down Icon",
+                    "description": "The icon to use when the glucose trend is falling, available in template as .TrendIcon.",
+                    "default": "\u2198"
+                  },
+                  "singledown_icon": {
+                    "type": "string",
+                    "title": "Single Down Icon",
+                    "description": "The icon to use when the glucose trend is falling fast, available in template as .TrendIcon.",
+                    "default": "\u2193"
+                  },
+                  "doubledown_icon": {
+                    "type": "string",
+                    "title": "Double Down Icon",
+                    "description": "The icon to use when the glucose trend is falling very fast, available in template as .TrendIcon.",
+                    "default": "\u2193\u2193"
                   }
                 },
                 "unevaluatedProperties": false
@@ -3940,7 +4016,8 @@
                     "default": " "
                   },
                   "http_timeout": {
-                    "$ref": "#/definitions/http_timeout"
+                    "$ref": "#/definitions/http_timeout",
+                    "default": 5000
                   }
                 },
                 "unevaluatedProperties": false
@@ -5212,7 +5289,8 @@
               "options": {
                 "properties": {
                   "http_timeout": {
-                    "$ref": "#/definitions/http_timeout"
+                    "$ref": "#/definitions/http_timeout",
+                    "default": 2000
                   }
                 },
                 "unevaluatedProperties": false
@@ -5552,7 +5630,8 @@
                     "default": "\ueebb "
                   },
                   "http_timeout": {
-                    "$ref": "#/definitions/http_timeout"
+                    "$ref": "#/definitions/http_timeout",
+                    "default": 5000
                   }
                 },
                 "unevaluatedProperties": false

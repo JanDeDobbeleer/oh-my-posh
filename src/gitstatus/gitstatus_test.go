@@ -34,6 +34,7 @@ func TestLoadParity(t *testing.T) {
 		{Name: "detached HEAD", Setup: setupDetached},
 		{Name: "ahead and behind", Setup: setupAheadBehind},
 		{Name: "upstream gone", Setup: setupUpstreamGone},
+		{Name: "ahead, branch name with #", Setup: setupAheadHashBranch},
 		{Name: "unborn branch", Setup: setupUnborn},
 		{Name: "intent to add", Setup: setupIntentToAdd},
 		{Name: "tracked file replaced by directory", Setup: setupFileToDir},
@@ -176,21 +177,34 @@ func TestLoadParityExcludePrecedence(t *testing.T) {
 // git matches config key names case-insensitively.
 func TestLoadParityGlobalExcludesFile(t *testing.T) {
 	skipIfNoGit(t)
-	hermeticHome(t)
 
-	dir := t.TempDir()
-	initGitRepo(t, dir)
+	cases := []struct {
+		Name string
+		Dir  string
+	}{
+		{Name: "plain path", Dir: "ignores"},
+		{Name: "path git writes quoted", Dir: "git;ignores#1"},
+	}
 
-	writeFile(t, dir, "a.txt", "a\n")
-	runGit(t, dir, "add", ".")
-	runGit(t, dir, "commit", "-q", "-m", "base")
+	for _, tc := range cases {
+		t.Run(tc.Name, func(t *testing.T) {
+			hermeticHome(t)
 
-	excludesDir := t.TempDir()
-	writeFile(t, excludesDir, "ignore", "*.log\n")
-	runGit(t, dir, "config", "--global", "core.excludesFile", filepath.Join(excludesDir, "ignore"))
-	writeFile(t, dir, "drop.log", "dropped\n")
+			dir := t.TempDir()
+			initGitRepo(t, dir)
 
-	assertParity(t, dir, "")
+			writeFile(t, dir, "a.txt", "a\n")
+			runGit(t, dir, "add", ".")
+			runGit(t, dir, "commit", "-q", "-m", "base")
+
+			excludesDir := filepath.Join(t.TempDir(), tc.Dir)
+			writeFile(t, excludesDir, "ignore", "*.log\n")
+			runGit(t, dir, "config", "--global", "core.excludesFile", filepath.Join(excludesDir, "ignore"))
+			writeFile(t, dir, "drop.log", "dropped\n")
+
+			assertParity(t, dir, "")
+		})
+	}
 }
 
 // assertParity loads the native status for dir and compares it against what
@@ -484,6 +498,24 @@ func setupAheadBehind(t *testing.T, dir string) {
 	// fetch the remote's new tip into refs/remotes/origin/main without
 	// touching local main: this repo is now both ahead and behind
 	runGit(t, dir, "fetch", "-q", "origin")
+}
+
+// setupAheadHashBranch covers the double quotes git writes around a config
+// value holding a #.
+func setupAheadHashBranch(t *testing.T, dir string) {
+	remote := t.TempDir()
+	runGit(t, remote, "init", "-q", "--bare", "-b", "main")
+
+	writeFile(t, dir, "a.txt", "a\n")
+	runGit(t, dir, "add", ".")
+	runGit(t, dir, "commit", "-q", "-m", "one")
+	runGit(t, dir, "remote", "add", "origin", remote)
+	runGit(t, dir, "checkout", "-q", "-b", "fix/#1")
+	runGit(t, dir, "push", "-q", "-u", "origin", "fix/#1")
+
+	writeFile(t, dir, "b.txt", "b\n")
+	runGit(t, dir, "add", ".")
+	runGit(t, dir, "commit", "-q", "-m", "ahead")
 }
 
 func setupUpstreamGone(t *testing.T, dir string) {

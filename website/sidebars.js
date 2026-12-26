@@ -16,7 +16,6 @@ export default {
           label: "Installation",
           collapsed: false,
           description: "Install Oh My Posh on Windows, macOS, or Linux.",
-          customProps: { preview: "winget / brew / curl" },
           link: {
             type: "generated-index",
             title: "Installation",

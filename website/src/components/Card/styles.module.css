@@ -51,6 +51,12 @@
   background: linear-gradient(to right, transparent, var(--omp-window-background));
 }
 
+.title {
+  color: #e0def4;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
 .large .prompt {
   height: 8rem;
   padding: 0 1.5rem;

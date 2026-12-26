@@ -4029,6 +4029,16 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "sevenv1",
+      "name": "778",
+      "avatar_url": "https://avatars.githubusercontent.com/u/134447205?v=4",
+      "profile": "https://github.com/sevenv1",
+      "contributions": [
+        "code",
+        "doc"
+      ]
     }
   ],
   "contributorsPerLine": 7,

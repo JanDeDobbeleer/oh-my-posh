@@ -23,4 +23,4 @@ Re-run the install script — it replaces the existing binary in-place.
 ## After installing
 
 If the installation directory is not on `$PATH`, add it before restarting the terminal, then proceed to the
-[shell setup guide](/skills/ohmyposh/SKILL.md).
+[shell setup guide](../SKILL.md).

@@ -20,4 +20,4 @@ Replace an existing `oh-my-posh init nu` line without `--eval`, which is depreca
 
 ## Next step
 
-→ [Customize your prompt](/skills/ohmyposh/configuration.md)
+→ [Customize your prompt](../configuration.md)

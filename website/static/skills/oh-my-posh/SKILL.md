@@ -12,20 +12,20 @@ description: "Install, configure, or troubleshoot Oh My Posh/ohmyposh: shell ini
 ## How to use this skill
 
 1. **Identify the user's OS** → follow the matching installation guide:
-   - [Windows installation](/skills/ohmyposh/installation/windows.md)
-   - [macOS installation](/skills/ohmyposh/installation/macos.md)
-   - [Linux installation](/skills/ohmyposh/installation/linux.md)
+   - [Windows installation](installation/windows.md)
+   - [macOS installation](installation/macos.md)
+   - [Linux installation](installation/linux.md)
 
 2. **Identify the user's shell** → follow the matching shell setup guide:
-   - [PowerShell](/skills/ohmyposh/shell/powershell.md)
-   - [Bash](/skills/ohmyposh/shell/bash.md)
-   - [Zsh](/skills/ohmyposh/shell/zsh.md)
-   - [Fish](/skills/ohmyposh/shell/fish.md)
-   - [Nu / Nushell](/skills/ohmyposh/shell/nu.md)
-   - [Cmd (via Clink)](/skills/ohmyposh/shell/cmd.md)
-   - [Elvish](/skills/ohmyposh/shell/elvish.md)
-   - [Xonsh](/skills/ohmyposh/shell/xonsh.md)
-   - [Yash](/skills/ohmyposh/shell/yash.md)
+   - [PowerShell](shell/powershell.md)
+   - [Bash](shell/bash.md)
+   - [Zsh](shell/zsh.md)
+   - [Fish](shell/fish.md)
+   - [Nu / Nushell](shell/nu.md)
+   - [Cmd (via Clink)](shell/cmd.md)
+   - [Elvish](shell/elvish.md)
+   - [Xonsh](shell/xonsh.md)
+   - [Yash](shell/yash.md)
 
 3. **Install a Nerd Font** — required for icons and glyphs:
 
@@ -36,7 +36,7 @@ description: "Install, configure, or troubleshoot Oh My Posh/ohmyposh: shell ini
    `oh-my-posh font list` prints every installable font. Recommended: **Meslo LGM NF**.
    Set it in the terminal emulator's font settings after installing.
 
-4. **Customize the prompt** → see [configuration](/skills/ohmyposh/configuration.md)
+4. **Customize the prompt** → see [configuration](configuration.md)
 
 ## Detect the current shell
 

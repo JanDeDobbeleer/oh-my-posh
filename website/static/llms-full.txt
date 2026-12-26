@@ -30,9 +30,9 @@ Key features:
 
 For step-by-step installation instructions see the skill files:
 
-- [Windows](/skills/ohmyposh/installation/windows.md)
-- [macOS](/skills/ohmyposh/installation/macos.md)
-- [Linux](/skills/ohmyposh/installation/linux.md)
+- [Windows](/skills/oh-my-posh/installation/windows.md)
+- [macOS](/skills/oh-my-posh/installation/macos.md)
+- [Linux](/skills/oh-my-posh/installation/linux.md)
 
 ### Windows (summary)
 
@@ -70,14 +70,14 @@ List every installable font with `oh-my-posh font list`. Recommended font: Meslo
 
 For detailed per-shell setup see the skill files:
 
-- [PowerShell](/skills/ohmyposh/shell/powershell.md)
-- [Bash](/skills/ohmyposh/shell/bash.md)
-- [Zsh](/skills/ohmyposh/shell/zsh.md)
-- [Fish](/skills/ohmyposh/shell/fish.md)
-- [Nu / Nushell](/skills/ohmyposh/shell/nu.md)
-- [Cmd via Clink](/skills/ohmyposh/shell/cmd.md)
-- [Elvish](/skills/ohmyposh/shell/elvish.md)
-- [Xonsh](/skills/ohmyposh/shell/xonsh.md)
+- [PowerShell](/skills/oh-my-posh/shell/powershell.md)
+- [Bash](/skills/oh-my-posh/shell/bash.md)
+- [Zsh](/skills/oh-my-posh/shell/zsh.md)
+- [Fish](/skills/oh-my-posh/shell/fish.md)
+- [Nu / Nushell](/skills/oh-my-posh/shell/nu.md)
+- [Cmd via Clink](/skills/oh-my-posh/shell/cmd.md)
+- [Elvish](/skills/oh-my-posh/shell/elvish.md)
+- [Xonsh](/skills/oh-my-posh/shell/xonsh.md)
 
 Detect your current shell:
 
@@ -102,7 +102,7 @@ Quick reference:
 
 ## Configuration & Themes
 
-For detailed customization instructions see [/skills/ohmyposh/configuration.md](/skills/ohmyposh/configuration.md).
+For detailed customization instructions see [/skills/oh-my-posh/configuration.md](/skills/oh-my-posh/configuration.md).
 
 Browse themes: https://ohmyposh.dev/docs/themes
 

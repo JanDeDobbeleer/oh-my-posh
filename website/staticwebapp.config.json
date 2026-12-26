@@ -1,5 +1,12 @@
 {
   "platform": {
     "apiRuntime": "node:20"
-  }
+  },
+  "routes": [
+    {
+      "route": "/skills/ohmyposh/*",
+      "redirect": "/skills/oh-my-posh/SKILL.md",
+      "statusCode": 301
+    }
+  ]
 }

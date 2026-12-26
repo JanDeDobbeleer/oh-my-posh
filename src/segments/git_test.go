@@ -927,7 +927,7 @@ func TestSetGitHEADContextClean(t *testing.T) {
 		env.On("FileContent", "/rebase-apply/next").Return(tc.Step)
 		env.On("FileContent", "/rebase-apply/last").Return(tc.Total)
 		// merge
-		env.On("HasFilesInDir", "", "MERGE_MSG").Return(tc.Merge)
+		env.On("HasFilesInDir", "", "MERGE_HEAD").Return(tc.Merge)
 		env.On("FileContent", "/MERGE_MSG").Return(fmt.Sprintf("Merge %s into %s", tc.Theirs, tc.Ours))
 		// cherry pick
 		env.On("HasFilesInDir", "", "CHERRY_PICK_HEAD").Return(tc.CherryPick)
@@ -936,7 +936,7 @@ func TestSetGitHEADContextClean(t *testing.T) {
 		env.On("HasFilesInDir", "", "REVERT_HEAD").Return(tc.Revert)
 		env.On("FileContent", "/REVERT_HEAD").Return(tc.Theirs)
 		// sequencer
-		env.On("HasFilesInDir", "", "sequencer/todo").Return(tc.Sequencer)
+		env.On("HasFolder", "/sequencer").Return(tc.Sequencer)
 		env.On("FileContent", "/sequencer/todo").Return(tc.Theirs)
 
 		props := options.Map{
@@ -960,6 +960,96 @@ func TestSetGitHEADContextClean(t *testing.T) {
 
 		g.setHEADStatus()
 		assert.Equal(t, tc.Expected, g.HEAD.String(), tc.Case)
+	}
+}
+
+// TestGitOperationState runs the operations with the git CLI (skipped when git isn't on PATH), because only git
+// knows which files it leaves behind.
+func TestGitOperationState(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not found on PATH")
+	}
+
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+
+	commit := func(dir, file, content string) {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, file), []byte(content), 0o644))
+		runRealGit(t, dir, "add", ".")
+		runRealGit(t, dir, "commit", "-q", "-m", content)
+	}
+
+	repo := t.TempDir()
+	runRealGit(t, repo, "init", "-q", "-b", "main", ".")
+	runRealGit(t, repo, "config", "user.email", "test@example.com")
+	runRealGit(t, repo, "config", "user.name", "Test")
+	commit(repo, "file.txt", "base")
+	runRealGit(t, repo, "checkout", "-q", "-b", "topic")
+	commit(repo, "file.txt", "topic")
+	commit(repo, "other.txt", "no conflict")
+	runRealGit(t, repo, "checkout", "-q", "-b", "release", "main")
+	runRealGit(t, repo, "merge", "-q", "--no-ff", "--no-edit", "topic")
+	runRealGit(t, repo, "checkout", "-q", "main")
+	commit(repo, "file.txt", "main")
+
+	cases := []struct {
+		Case       string
+		Expected   string
+		Args       []string
+		Commit     bool
+		Merge      bool
+		CherryPick bool
+		Revert     bool
+	}{
+		{Case: "merge", Args: []string{"merge", "topic"}, Expected: "merge branch topic", Merge: true},
+		{Case: "cherry-pick", Args: []string{"cherry-pick", "topic~1"}, Expected: "pick commit ", CherryPick: true},
+		{Case: "cherry-pick of a merge", Args: []string{"cherry-pick", "-m1", "release"}, Expected: "pick commit ", CherryPick: true},
+		{
+			Case:       "cherry-pick sequence after a manual commit",
+			Args:       []string{"cherry-pick", "topic~1", "topic"},
+			Commit:     true,
+			Expected:   "pick commit ",
+			CherryPick: true,
+		},
+		{Case: "cherry-pick without a commit", Args: []string{"cherry-pick", "--no-commit", "topic"}, Expected: "branch main"},
+		{Case: "revert", Args: []string{"revert", "--no-edit", "main~1"}, Expected: "revert commit ", Revert: true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.Case, func(t *testing.T) {
+			dir := t.TempDir()
+			require.NoError(t, os.CopyFS(dir, os.DirFS(repo)))
+
+			// a conflict makes git exit with an error
+			cmd := exec.CommandContext(t.Context(), "git", tc.Args...)
+			cmd.Dir = dir
+			_ = cmd.Run()
+
+			if tc.Commit {
+				commit(dir, "file.txt", "resolved")
+			}
+
+			env := &runtime.Terminal{}
+			env.Init(&runtime.Flags{PWD: dir})
+
+			g := &Git{}
+			g.Init(options.Map{
+				BranchIcon:     "branch ",
+				CommitIcon:     "commit ",
+				MergeIcon:      "merge ",
+				CherryPickIcon: "pick ",
+				RevertIcon:     "revert ",
+			}, env)
+			g.SetReferencedFields(template.RefSet{Fields: []string{"Merge"}, Analyzable: true})
+
+			require.True(t, g.Enabled())
+			assert.Equal(t, tc.Merge, g.Merge, "merge")
+			assert.Equal(t, tc.CherryPick, g.CherryPick, "cherry-pick")
+			assert.Equal(t, tc.Revert, g.Revert, "revert")
+			assert.True(t, strings.HasPrefix(g.HEAD.String(), tc.Expected), g.HEAD.String())
+		})
 	}
 }
 

@@ -4049,6 +4049,15 @@
         "code",
         "doc"
       ]
+    },
+    {
+      "login": "farisbasha",
+      "name": "Faris Basha TM",
+      "avatar_url": "https://avatars.githubusercontent.com/u/72191505?v=4",
+      "profile": "https://github.com/farisbasha",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "contributorsPerLine": 7,

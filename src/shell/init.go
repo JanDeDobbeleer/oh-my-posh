@@ -59,6 +59,10 @@ func Init(env runtime.Environment, feats Features, secondary SecondaryPrompt) st
 	case ELVISH:
 		return recurseInitCommand(env)
 	case NU:
+		if env.Flags().Eval {
+			return evalNu(env, feats, secondary)
+		}
+
 		return initNu(env, feats, secondary)
 	case ZSH, BASH, FISH, CMD, XONSH, YASH:
 		return generateAndSourceScript(env, feats, secondary)
@@ -144,10 +148,7 @@ func generateAndSourceScript(env runtime.Environment, feats Features, secondary 
 
 // Returns empty since Nu automatically loads scripts from the autoload directory.
 func initNu(env runtime.Environment, feats Features, secondary SecondaryPrompt) string {
-	script := generateNuScript(env, feats)
-	script = strings.ReplaceAll(script, "::SECONDARY_PROMPT::", quoteNuStr(secondary.Text))
-
-	scriptPath, err := writeScript(env, feats, script)
+	scriptPath, err := writeScript(env, feats, generateNuScript(env, feats, secondary))
 	if err != nil {
 		return fmt.Sprintf("echo \"Failed to write init script: %s\"", err.Error())
 	}
@@ -155,6 +156,17 @@ func initNu(env runtime.Environment, feats Features, secondary SecondaryPrompt) 
 	log.Debug("nu init script written to:", scriptPath)
 
 	return ""
+}
+
+// Nu has no eval, so the script is meant to be added to its pre_prompt hooks as a string,
+// which Nu evaluates in the scope of the running shell.
+func evalNu(env runtime.Environment, feats Features, secondary SecondaryPrompt) string {
+	// Nu loads the autoload directory after its config, a leftover script would initialize the shell twice
+	removeNuAutoloadScript()
+
+	// Hooks the script installs only run from the next prompt on, and rendering the current one outside
+	// of a hook loses track of the background jobs it starts.
+	return generateNuScript(env, feats, secondary) + "\nif $env._OMP_HOOKED { $env._OMP_PRIMARY = (_omp_primary) }\n"
 }
 
 func generateScript(env runtime.Environment, feats Features) string {
@@ -217,7 +229,7 @@ func generateScript(env runtime.Environment, feats Features) string {
 	return feats.Lines(env.Flags().Shell).String(init)
 }
 
-func generateNuScript(env runtime.Environment, feats Features) string {
+func generateNuScript(env runtime.Environment, feats Features, secondary SecondaryPrompt) string {
 	executable, err := getExecutablePath(env)
 	if err != nil {
 		return noExe
@@ -229,6 +241,7 @@ func generateNuScript(env runtime.Environment, feats Features) string {
 		"::OMP::", executable,
 		"::SESSION_ID::", cache.SessionID(),
 		"::CONFIG::", quoteNuStr(env.Flags().ConfigPath),
+		"::SECONDARY_PROMPT::", quoteNuStr(secondary.Text),
 	).Replace(nuInit)
 
 	return feats.Lines(NU).String(init)

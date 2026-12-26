@@ -115,6 +115,8 @@ Things the harness does that are easy to break by accident:
   goroutine (`harness/session.go`). Remove that and pwsh-on-Linux wedges until the 30s timeout.
 - **Single pty reader** — exactly one goroutine reads the pty and feeds both the vt10x screen
   and the raw buffer under one mutex. A second reader silently loses buffered data.
+- **nu init hook** — nu evaluates the `init nu --eval` output from a `pre_prompt` hook string, the same
+  way users load it. Every other shell sources the `--print` output.
 - **nu vendor autoload** — nu loads every `.nu` under `$nu.vendor-autoload-dirs` after
   `--config`, so a machine with the real oh-my-posh nu integration installed would clobber the
   test prompt. Sessions point `XDG_DATA_HOME` at an empty temp directory to prevent this.

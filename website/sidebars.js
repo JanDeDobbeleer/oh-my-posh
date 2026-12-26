@@ -359,6 +359,7 @@ export default {
       items: [
         "dsc",
         "advanced/mcp-server",
+        "advanced/agent-skill",
       ],
     },
     "faq",

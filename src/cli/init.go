@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/jandedobbeleer/oh-my-posh/src/cache"
@@ -59,7 +60,7 @@ See the documentation to initialize your shell: https://ohmyposh.dev/docs/instal
 				return
 			}
 
-			runInit(args[0], getFullCommand(cmd, args))
+			runInit(args[0], getInitCommand(cmd, args))
 		},
 	}
 
@@ -131,13 +132,7 @@ func runInit(sh, command string) {
 		output = shell.Init(env, feats, secondary)
 	}
 
-	shellDSC := dsc.ShellDSC()
-	shellDSC.Load()
-	shellDSC.Add(&dsc.Shell{
-		Command: command,
-		Name:    sh,
-	})
-	shellDSC.Save()
+	dsc.RecordInit(sh, command)
 
 	if silent {
 		return
@@ -196,7 +191,13 @@ func initSecondaryPrompt(cfg *config.Config, env runtime.Environment) shell.Seco
 	return secondary
 }
 
-func getFullCommand(cmd *cmdtree.Command, args []string) string {
+// PowerShell and Elvish have init call itself with --print, so without dropping the flags that
+// only change the output, the recorded command would not load the prompt when it's applied.
+func getInitCommand(cmd *cmdtree.Command, args []string) string {
+	return getFullCommand(cmd, args, "print", "debug", "silent")
+}
+
+func getFullCommand(cmd *cmdtree.Command, args []string, ignoredFlags ...string) string {
 	// Start with the command path
 	cmdPath := cmd.CommandPath()
 
@@ -206,8 +207,8 @@ func getFullCommand(cmd *cmdtree.Command, args []string) string {
 	}
 
 	// Add flags that were actually set
-	cmd.Flags().VisitAll(func(flag *cmdflag.Flag) {
-		if !flag.Changed {
+	cmd.MergedFlags().VisitAll(func(flag *cmdflag.Flag) {
+		if !flag.Changed || slices.Contains(ignoredFlags, flag.Name) {
 			return
 		}
 
@@ -217,8 +218,18 @@ func getFullCommand(cmd *cmdtree.Command, args []string) string {
 		}
 
 		if flag.Name == "config" {
-			configPath := filepath.Clean(flag.Value.String())
-			configPath = strings.ReplaceAll(configPath, path.Home(), "~")
+			configPath := flag.Value.String()
+			if configPath == "" {
+				return
+			}
+
+			// cleaning a URL collapses the slashes after its scheme
+			if !strings.HasPrefix(configPath, "https://") {
+				configPath = path.ReplaceHomeDirPrefixWithTilde(filepath.Clean(configPath))
+				// POSIX shells drop unquoted backslashes when they run the recorded command
+				configPath = filepath.ToSlash(configPath)
+			}
+
 			cmdPath += fmt.Sprintf(" --%s=%s", flag.Name, configPath)
 			return
 		}

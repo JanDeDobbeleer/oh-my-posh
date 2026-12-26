@@ -3,8 +3,6 @@ id: dsc
 title: Desired State Configuration
 sidebar_label: Desired State Configuration
 description: Manage your configuration, shell and fonts declaratively with DSC.
-sidebar_custom_props:
-  preview: 'oh-my-posh config dsc get'
 ---
 
 Oh My Posh supports Desired State Configuration (DSC) for declarative configuration management, enabling automated

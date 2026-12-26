@@ -20,7 +20,6 @@ function PageCard({ item }) {
   return (
     <Card
       to={item.type === 'category' ? findFirstSidebarItemLink(item) : item.href}
-      preview={item.customProps?.preview ?? item.label}
       name={item.label}
       description={item.description ?? doc?.description}
     />

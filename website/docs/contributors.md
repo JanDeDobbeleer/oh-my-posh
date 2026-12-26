@@ -3,8 +3,6 @@ id: contributors
 title: Contributors
 sidebar_label: Contributors
 description: The people who make Oh My Posh.
-sidebar_custom_props:
-  preview: 'git shortlog'
 ---
 
 Thanks goes to these wonderful people ([emoji key][acek]):

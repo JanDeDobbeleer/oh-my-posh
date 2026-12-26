@@ -160,9 +160,9 @@ func (c *Command) findChild(name string) *Command {
 	return nil
 }
 
-// mergedFlags returns the command's local flags plus every ancestor's
+// MergedFlags returns the command's local flags plus every ancestor's
 // persistent flags, with the auto help flag registered.
-func (c *Command) mergedFlags() *cmdflag.FlagSet {
+func (c *Command) MergedFlags() *cmdflag.FlagSet {
 	merged := cmdflag.NewFlagSet(c.Name(), cmdflag.ContinueOnError)
 	merged.AddFlagSet(c.Flags())
 
@@ -256,7 +256,7 @@ func (c *Command) route(args []string) (*Command, []string, error) {
 // firstPositional finds the first argument that cannot be a flag or a flag
 // value at this command level.
 func firstPositional(c *Command, args []string) (string, bool) {
-	flags := c.mergedFlags()
+	flags := c.MergedFlags()
 
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
@@ -308,7 +308,7 @@ func removeFirst(args []string, value string) []string {
 
 func (c *Command) execute(args []string) error {
 	c.registerHelpFlag()
-	flags := c.mergedFlags()
+	flags := c.MergedFlags()
 
 	if err := flags.Parse(args); err != nil {
 		return c.flagError(err)

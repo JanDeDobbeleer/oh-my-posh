@@ -8,7 +8,7 @@
  *
  * The only addition over upstream is a filter input above the `<ul>` that
  * narrows the sidebar tree to items whose label matches the query, so the
- * 118-entry Segments category can be searched without leaving the page.
+ * long Segments category can be searched without leaving the page.
  */
 import React, {useState, useMemo} from 'react';
 import clsx from 'clsx';

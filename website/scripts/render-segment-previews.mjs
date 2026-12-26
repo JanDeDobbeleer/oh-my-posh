@@ -86,7 +86,7 @@ function buildPoshArgs(configPath, outputPath, backgroundColor) {
     // Narrower than the gallery's 120. A theme fills the width; one segment occupies a
     // fraction of it, so at 120 columns the preview is mostly empty terminal and the
     // segment renders small enough to squint at. 64 is the smallest width at which none of
-    // the 117 samples wraps onto a second line - 48 wrapped five of them (argocd, gcp, nba,
+    // the samples wraps onto a second line - 48 wrapped five of them (argocd, gcp, nba,
     // orthodoxcal, pulumi), and a segment broken across two rows misrepresents it.
     `--terminal-width=${PREVIEW_COLUMNS}`,
     // Same rationale as export_themes.mjs: pin the render to the hand-written sample data so a

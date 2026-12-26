@@ -251,7 +251,7 @@ function loadSegments(docsRoot, registryByDocId) {
       // No groupLabel or href here: both are cheap to reconstruct client-side from group/id
       // (groupLabel via the label already carried on this segment's entry in the emitted
       // groups[] array, href as `/docs/segments/${group}/${id}`) and shipping them anyway would
-      // be ~117 duplicate copies of a value derivable from two fields already present, riding in
+      // be duplicate copies, one per segment, of a value derivable from two fields already present, riding in
       // the shared main.js chunk on every page.
       segments.push({
         id,
@@ -314,10 +314,8 @@ function loadSegments(docsRoot, registryByDocId) {
   return segments;
 }
 
-// count is used here to sort groups by popularity (biggest facet first) but is dropped before
-// the result is emitted below - SegmentCatalog recomputes live, filter-aware counts itself
-// (see its groupCount) rather than reading this build-time snapshot, so shipping it too would
-// just be another 117-ish duplicate riding in the shared chunk for no consumer.
+// count is used here to sort groups by popularity (biggest first) but is dropped before the
+// result is emitted below: the site never states how many segments there are.
 function computeGroups(segments) {
   const counts = new Map();
   for (const segment of segments) {
@@ -331,7 +329,7 @@ function computeGroups(segments) {
 }
 
 // Same story as computeGroups: count drives AUTH_TIER_ORDER's filter (only emit tiers that are
-// actually used) but SegmentCatalog computes its own live authCount, so it is dropped here too.
+// actually used), so it is dropped here too.
 function computeAuthTiers(segments) {
   const counts = new Map();
   for (const segment of segments) {
@@ -356,13 +354,11 @@ module.exports = function segmentsPlugin(context) {
       const segments = loadSegments(docsRoot, registryByDocId);
       const groups = computeGroups(segments);
       const authTiers = computeAuthTiers(segments);
-      const total = segments.length;
 
       return {
         segments,
         groups,
         authTiers,
-        total,
       };
     },
 

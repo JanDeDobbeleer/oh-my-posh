@@ -5,7 +5,7 @@
 //  - Editing/adding/removing a file under /themes re-renders *only that theme* and patches it
 //    into generated/themes.json - the file <ThemeGallery/> statically imports, so webpack's own
 //    dev-server watcher (already watching every file in the module graph) picks up the rewrite
-//    and hot-reloads the gallery page. A full `npm run themes` re-renders all 124+ themes, one
+//    and hot-reloads the gallery page. A full `npm run themes` re-renders every theme, one
 //    child-process spawn each; patching just the changed entry turns a multi-second wait after
 //    every save into a single render.
 //  - Editing export_themes.mjs, font-metrics.mjs or segment_data.json - anything that can change

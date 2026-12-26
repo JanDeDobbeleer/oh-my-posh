@@ -2,6 +2,7 @@ import React, { useCallback, useMemo } from 'react';
 import useIsBrowser from '@docusaurus/useIsBrowser';
 import { useHistory, useLocation } from '@docusaurus/router';
 import { usePluginData } from '@docusaurus/useGlobalData';
+import { CardGrid } from '../Card';
 import SegmentCard from '../SegmentCard';
 import styles from './styles.module.css';
 
@@ -94,14 +95,6 @@ function SegmentCatalog() {
     .map((group) => ({ ...group, segments: filtered.filter((segment) => segment.group === group.id) }))
     .filter(({ segments }) => segments.length > 0);
 
-  const { total } = data;
-
-  const hasActiveFilters = filters.q !== '';
-
-  const resultsLine = hasActiveFilters
-    ? `${filtered.length} of ${total} segments`
-    : `${total} segments`;
-
   return (
     <div className={styles.cat}>
       <div className={styles.searchRow}>
@@ -118,10 +111,8 @@ function SegmentCatalog() {
         />
       </div>
 
-      <div className={styles.content}>
-        <p className={styles.resultsLine} aria-live="polite">{resultsLine}</p>
-
-        {filtered.length === 0 ? (
+      <div aria-live="polite">
+        {filtered.length === 0 && (
           <div className={styles.empty}>
             <p>No segments match the current filters.</p>
             <button
@@ -132,21 +123,19 @@ function SegmentCatalog() {
               Clear filters
             </button>
           </div>
-        ) : (
-          groups.map(({ id, label, segments }) => (
-            <section key={id}>
-              <h2 className={styles.group}>
-                {label} <small>{segments.length}</small>
-              </h2>
-              <div className={styles.grid}>
-                {segments.map((segment) => (
-                  <SegmentCard key={segment.id} segment={segment} authLabel={authLabelById[segment.auth]} />
-                ))}
-              </div>
-            </section>
-          ))
         )}
       </div>
+
+      {groups.map(({ id, label, segments }) => (
+        <section key={id}>
+          <h2 className={styles.group}>{label}</h2>
+          <CardGrid>
+            {segments.map((segment) => (
+              <SegmentCard key={segment.id} segment={segment} authLabel={authLabelById[segment.auth]} />
+            ))}
+          </CardGrid>
+        </section>
+      ))}
     </div>
   );
 }

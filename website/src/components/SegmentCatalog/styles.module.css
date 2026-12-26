@@ -14,28 +14,9 @@
   clip-path: inset(50%);
 }
 
-.resultsLine {
-  margin: 0.75rem 0 0;
-  color: var(--omp-text-secondary);
-}
-
 .group {
   margin: 2.5rem 0 1rem;
   font-size: 1.4rem;
-}
-
-.group small {
-  margin-left: 0.3rem;
-  color: var(--omp-text-secondary);
-  font-size: 1rem;
-  font-weight: 400;
-  letter-spacing: 0;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
-  gap: 1rem;
 }
 
 .empty {

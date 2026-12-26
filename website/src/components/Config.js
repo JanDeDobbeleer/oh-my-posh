@@ -30,7 +30,7 @@ import styles from './Config.module.css';
 // dozens of inlined SVGs, the same order of magnitude plugins/themes/index.js measured at ~34KB
 // gzip and rejected usePluginData for, because setGlobalData bundles a plugin's entire payload
 // into Docusaurus's shared main.js runtime chunk, fetched on every page of the whole site
-// (including the blog and every non-segment doc). Config.js is used on 135 pages, so a static
+// (including the blog and every non-segment doc). Config.js is used all over the docs, so a static
 // import here is a bigger bet than ThemeGallery's single page - but it still only costs the
 // pages that render a <Config/> at all, via webpack's own code-splitting, rather than every
 // visitor on every page forever.

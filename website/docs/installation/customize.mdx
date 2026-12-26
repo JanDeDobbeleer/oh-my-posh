@@ -147,7 +147,13 @@ Adjust the Oh My Posh init line in the Nushell config file (`$nu.config-path`) b
 with the location of your configuration.
 
 ```bash
-oh-my-posh init nu --config ~/jandedobbeleer.omp.json
+$env.config.hooks.pre_prompt ++= [(oh-my-posh init nu --eval --config ~/jandedobbeleer.omp.json)]
+```
+
+Once altered, reload your config for the changes to take effect.
+
+```bash
+source $nu.config-path
 ```
 
 </TabItem>

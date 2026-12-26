@@ -131,11 +131,9 @@ var Shells = []ShellDef{
 			return exec.Command("nu", "--no-config-file", "--commands", script)
 		},
 		Launch: func(t *testing.T, scriptPath, workDir string) (string, []string, []string) {
-			// nu's `source` requires forward slashes even on Windows.
-			sourcePath := filepath.ToSlash(scriptPath)
-
+			// Evaluated from a hook rather than sourced, because that is how nu users load it.
 			configPath := filepath.Join(workDir, "config.nu")
-			writeLaunchFile(t, configPath, fmt.Sprintf("source '%s'\n", sourcePath))
+			writeLaunchFile(t, configPath, fmt.Sprintf("$env.config.hooks.pre_prompt ++= [(open --raw '%s')]\n", scriptPath))
 
 			envConfigPath := filepath.Join(workDir, "env.nu")
 			writeLaunchFile(t, envConfigPath, "")

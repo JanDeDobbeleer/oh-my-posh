@@ -561,6 +561,9 @@ Thanks goes to these wonderful people ([emoji key][acek]):
       <td align="center" valign="top" width="14.28%"><a href="https://basil-k-aji-dev.github.io/"><img src="https://avatars.githubusercontent.com/u/70605804?v=4&size=100" width="100px" height="100px" alt="BASIL K AJI"/><br /><sub><b>BASIL K AJI</b></sub></a><br /><a href="https://github.com/JanDeDobbeleer/oh-my-posh/commits?author=basil-k-aji-dev" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/sevenv1"><img src="https://avatars.githubusercontent.com/u/134447205?v=4&size=100" width="100px" height="100px" alt="778"/><br /><sub><b>778</b></sub></a><br /><a href="https://github.com/JanDeDobbeleer/oh-my-posh/commits?author=sevenv1" title="Code">💻</a> <a href="https://github.com/JanDeDobbeleer/oh-my-posh/commits?author=sevenv1" title="Documentation">📖</a></td>
     </tr>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://www.nymedia.io/"><img src="https://avatars.githubusercontent.com/u/30644683?v=4&size=100" width="100px" height="100px" alt="Yanis"/><br /><sub><b>Yanis</b></sub></a><br /><a href="https://github.com/JanDeDobbeleer/oh-my-posh/commits?author=ynaamane" title="Code">💻</a> <a href="https://github.com/JanDeDobbeleer/oh-my-posh/commits?author=ynaamane" title="Documentation">📖</a></td>
+    </tr>
   </tbody>
 </table>
 

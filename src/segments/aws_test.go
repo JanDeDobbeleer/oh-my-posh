@@ -158,6 +158,32 @@ func TestAWSSegment(t *testing.T) {
 				"aws_access_key_id = override-key\n",
 			Template: "{{ .Profile }} [{{ .AccessKeyID }}]",
 		},
+		{
+			Case:            "default profile selected by name reads the default section",
+			ExpectedString:  "default@us-west-2 json",
+			ExpectedEnabled: true,
+			Profile:         "default",
+			DisplayDefault:  true,
+			ConfigContent: "[default]\n" +
+				"region = us-west-2\n" +
+				"output = json\n" +
+				"\n" +
+				"[profile user1]\n" +
+				"region = us-east-1\n",
+			Template: `{{ .Profile }}@{{ .Region }} {{ index .Settings "output" }}`,
+		},
+		{
+			Case:            "default profile selected by name prefers the prefixed section",
+			ExpectedString:  "default@eu-west-1",
+			ExpectedEnabled: true,
+			Profile:         "default",
+			DisplayDefault:  true,
+			ConfigContent: "[default]\n" +
+				"region = us-west-2\n" +
+				"\n" +
+				"[profile default]\n" +
+				"region = eu-west-1\n",
+		},
 	}
 
 	for _, tc := range cases {

@@ -110,6 +110,11 @@ func (a *Aws) loadConfigFile() {
 		sectionName = awsConfigSectionPrefix + a.Profile
 	}
 
+	// AWS lets only the default profile omit the "profile " prefix.
+	if _, err := cfg.GetSection(sectionName); err != nil && a.Profile == defaultStr {
+		sectionName = defaultStr
+	}
+
 	a.copySection(cfg, sectionName, a.Settings)
 
 	if sessionName := a.Settings[awsKeySSOSession]; sessionName != "" {

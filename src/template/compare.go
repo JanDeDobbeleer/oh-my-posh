@@ -27,10 +27,10 @@ func toFloat64(e any) float64 {
 
 func gt(e1, e2 any) bool {
 	if val, OK := e1.(int); OK {
-		return val > toIntOrZero(e2)
+		return float64(val) > toFloat64(e2)
 	}
 	if val, OK := e1.(int64); OK {
-		return val > int64(toIntOrZero(e2))
+		return float64(val) > toFloat64(e2)
 	}
 	if val, OK := e1.(float64); OK {
 		return val > toFloat64(e2)

@@ -4039,6 +4039,16 @@
         "code",
         "doc"
       ]
+    },
+    {
+      "login": "ynaamane",
+      "name": "Yanis",
+      "avatar_url": "https://avatars.githubusercontent.com/u/30644683?v=4",
+      "profile": "https://www.nymedia.io/",
+      "contributions": [
+        "code",
+        "doc"
+      ]
     }
   ],
   "contributorsPerLine": 7,

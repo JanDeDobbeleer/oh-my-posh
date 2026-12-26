@@ -1,0 +1,52 @@
+---
+id: agent-skill
+title: Agent Skill
+sidebar_label: Agent Skill
+description: Teach your AI assistant to install, configure, and troubleshoot Oh My Posh.
+---
+
+## What is the Oh My Posh skill?
+
+A skill is a folder of instructions that an AI coding agent reads when a task calls for it. The Oh My Posh skill covers
+installation on Windows, macOS, and Linux, setup for every supported shell, themes and configuration, and common
+problems such as missing icons.
+
+## Install
+
+The [skills][skills] CLI installs the skill for most AI coding agents. It requires [Node.js][node].
+
+```bash
+npx skills add JanDeDobbeleer/oh-my-posh --skill oh-my-posh -g
+```
+
+`-g` makes the skill available in all your projects. Leave it out to install the skill in the current project only.
+
+:::info
+Keep `--skill oh-my-posh`. The repository also contains skills for contributors, which you don't need to use
+Oh My Posh.
+:::
+
+Then ask your agent for what you need, for example: "Set up Oh My Posh in zsh with the jandedobbeleer theme."
+
+## Update
+
+```bash
+npx skills update oh-my-posh -g
+```
+
+## Use without installing
+
+If your agent can read web pages, point it to the published skill:
+
+```text
+https://ohmyposh.dev/skills/oh-my-posh/SKILL.md
+```
+
+## Validate your configuration
+
+The skill explains how to configure Oh My Posh. To let your agent check a configuration for errors, add the
+[MCP server][mcp].
+
+[skills]: https://github.com/vercel-labs/skills
+[node]: https://nodejs.org
+[mcp]: /docs/advanced/mcp-server

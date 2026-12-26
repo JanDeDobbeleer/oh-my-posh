@@ -37,6 +37,25 @@ func ShellDSC() *basedsc.Resource[*Shell] {
 	return &basedsc.Resource[*Shell]{SchemaJSON: shellSchema}
 }
 
+func RecordInit(name, command string) {
+	item := &Shell{Name: name, Command: command}
+
+	resource := ShellDSC()
+	resource.Load()
+	resource.Add(item)
+
+	for _, state := range resource.States {
+		if !item.Equal(state) {
+			continue
+		}
+
+		// SkipExistingInit stays as is, only dsc set can provide it
+		state.Command = command
+	}
+
+	resource.Save()
+}
+
 type Shell struct {
 	Command          string `json:"command,omitempty" jsonschema:"title=Command,description=The oh-my-posh init command to run"`
 	Name             string `json:"name,omitempty" jsonschema:"title=Shell name,description=The name of the shell"`
@@ -214,6 +233,13 @@ func (s *Shell) shellCommand() string {
 		return fmt.Sprintf(`eval (%s)`, s.Command)
 	case shell.XONSH:
 		return fmt.Sprintf(`execx($(%s))`, s.Command)
+	case shell.NU:
+		command := s.Command
+		if !strings.Contains(command, "--eval") {
+			command += " --eval"
+		}
+
+		return fmt.Sprintf(`$env.config.hooks.pre_prompt ++= [(%s)]`, command)
 	default:
 		return s.Command
 	}

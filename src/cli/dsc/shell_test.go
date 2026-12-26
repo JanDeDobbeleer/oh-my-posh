@@ -3,6 +3,8 @@ package dsc
 import (
 	"testing"
 
+	"github.com/jandedobbeleer/oh-my-posh/src/cache"
+
 	"github.com/stretchr/testify/assert"
 )
 
@@ -203,6 +205,16 @@ func TestUpdateShellConfig(t *testing.T) {
 			},
 			content:        "# Xonsh config\n$PATH.append('/usr/local/bin')\n",
 			expectedOutput: "# Xonsh config\n$PATH.append('/usr/local/bin')\nexecx($(oh-my-posh init xonsh))\n",
+			expectedUpdate: true,
+		},
+		{
+			name: "nu - replace the autoload initialization",
+			shell: &Shell{
+				Name:    "nu",
+				Command: "oh-my-posh init nu",
+			},
+			content:        "$env.config.show_banner = false\noh-my-posh init nu\n",
+			expectedOutput: "$env.config.show_banner = false\n$env.config.hooks.pre_prompt ++= [(oh-my-posh init nu --eval)]\n",
 			expectedUpdate: true,
 		},
 		{
@@ -436,6 +448,22 @@ func TestShellCommand(t *testing.T) {
 			expected: `execx($(oh-my-posh init xonsh))`,
 		},
 		{
+			name: "nu shell command",
+			shell: &Shell{
+				Name:    "nu",
+				Command: "oh-my-posh init nu --config=~/theme.json --eval",
+			},
+			expected: `$env.config.hooks.pre_prompt ++= [(oh-my-posh init nu --config=~/theme.json --eval)]`,
+		},
+		{
+			name: "nu shell command recorded before --eval",
+			shell: &Shell{
+				Name:    "nu",
+				Command: "oh-my-posh init nu --config=~/theme.json",
+			},
+			expected: `$env.config.hooks.pre_prompt ++= [(oh-my-posh init nu --config=~/theme.json --eval)]`,
+		},
+		{
 			name: "unknown shell command",
 			shell: &Shell{
 				Name:    "unknown",
@@ -519,6 +547,52 @@ func TestAddInitLine(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			result := tt.shell.addInitLine(tt.content)
 			assert.Equal(t, tt.expected, result)
+		})
+	}
+}
+
+func TestRecordInit(t *testing.T) {
+	const command = "oh-my-posh init bash --config=~/new.omp.json"
+
+	cases := []struct {
+		Case     string
+		Existing []*Shell
+		Expected []*Shell
+	}{
+		{Case: "first shell", Expected: []*Shell{{Name: "bash", Command: command}}},
+		{
+			Case:     "first time for this shell",
+			Existing: []*Shell{{Name: "zsh", Command: "oh-my-posh init zsh"}},
+			Expected: []*Shell{{Name: "zsh", Command: "oh-my-posh init zsh"}, {Name: "bash", Command: command}},
+		},
+		{
+			Case: "known shell keeps its position, others are untouched",
+			Existing: []*Shell{
+				{Name: "bash", Command: "oh-my-posh init bash --config ~/old.omp.json"},
+				{Name: "zsh", Command: "oh-my-posh init zsh"},
+			},
+			Expected: []*Shell{{Name: "bash", Command: command}, {Name: "zsh", Command: "oh-my-posh init zsh"}},
+		},
+		{
+			Case:     "skipExistingInit survives",
+			Existing: []*Shell{{Name: "bash", Command: "oh-my-posh init bash", SkipExistingInit: true}},
+			Expected: []*Shell{{Name: "bash", Command: command, SkipExistingInit: true}},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.Case, func(t *testing.T) {
+			t.Cleanup(cache.Device.DeleteAll)
+
+			existing := ShellDSC()
+			existing.States = tc.Existing
+			existing.Save()
+
+			RecordInit("bash", command)
+
+			got := ShellDSC()
+			got.Load()
+			assert.Equal(t, tc.Expected, got.States)
 		})
 	}
 }

@@ -221,10 +221,20 @@ Oh My Posh requires Nushell `v0.117.0` or higher.
 Add the following snippet as the last line to the Nushell config file (`$nu.config-path`):
 
 ```bash
-oh-my-posh init nu
+$env.config.hooks.pre_prompt ++= [(oh-my-posh init nu --eval)]
 ```
 
-Once added, restart Nushell for the changes to take effect.
+Once added, reload your config for the changes to take effect.
+
+```bash
+source $nu.config-path
+```
+
+:::info Migrating from `oh-my-posh init nu`
+Without `--eval`, Oh My Posh writes a script to Nushell's autoload directory, so changes only apply after a
+restart. This is deprecated. Replace that line with the snippet above and keep any other flags you use. The old
+script is removed for you.
+:::
 
 </TabItem>
 <TabItem value="powershell">

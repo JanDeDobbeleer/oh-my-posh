@@ -64,10 +64,10 @@ Manages shell initialization and integration.
 
 ```bash
 # Get current shell configurations
-oh-my-posh init bash dsc get
+oh-my-posh shell dsc get
 
 # Configure shell initialization
-oh-my-posh init bash dsc set --state '{"states":[{"name":"bash","command":"oh-my-posh init bash --config ~/mytheme.omp.json"}]}'
+oh-my-posh shell dsc set --state '{"states":[{"name":"bash","command":"oh-my-posh init bash --config ~/mytheme.omp.json"}]}'
 ```
 
 ### Font Resource
@@ -139,10 +139,10 @@ Configure Oh My Posh initialization for bash:
 
 ```bash
 # Get current state
-oh-my-posh init bash dsc get
+oh-my-posh shell dsc get
 
 # Set initialization
-oh-my-posh init bash dsc set --state '{"states":[{"name":"bash","command":"oh-my-posh init bash --config ~/mytheme.omp.json"}]}'
+oh-my-posh shell dsc set --state '{"states":[{"name":"bash","command":"oh-my-posh init bash --config ~/mytheme.omp.json"}]}'
 ```
 
 This automatically updates your `.bashrc` or `.bash_profile` with the Oh My Posh initialization command.
@@ -153,10 +153,10 @@ Configure Oh My Posh initialization for zsh:
 
 ```bash
 # Get current state
-oh-my-posh init zsh dsc get
+oh-my-posh shell dsc get
 
 # Set initialization
-oh-my-posh init zsh dsc set --state '{"states":[{"name":"zsh","command":"oh-my-posh init zsh --config ~/mytheme.omp.json"}]}'
+oh-my-posh shell dsc set --state '{"states":[{"name":"zsh","command":"oh-my-posh init zsh --config ~/mytheme.omp.json"}]}'
 ```
 
 This automatically updates your `.zshrc` with the Oh My Posh initialization command.
@@ -167,10 +167,10 @@ Configure Oh My Posh initialization for PowerShell:
 
 ```powershell
 # Get current state
-oh-my-posh init pwsh dsc get
+oh-my-posh shell dsc get
 
 # Set initialization
-oh-my-posh init pwsh dsc set --state '{"states":[{"name":"pwsh","command":"oh-my-posh init pwsh --config ~/mytheme.omp.json"}]}'
+oh-my-posh shell dsc set --state '{"states":[{"name":"pwsh","command":"oh-my-posh init pwsh --config ~/mytheme.omp.json"}]}'
 ```
 
 This automatically updates your PowerShell profile with the Oh My Posh initialization command.
@@ -181,10 +181,10 @@ Configure Oh My Posh initialization for fish:
 
 ```bash
 # Get current state
-oh-my-posh init fish dsc get
+oh-my-posh shell dsc get
 
 # Set initialization
-oh-my-posh init fish dsc set --state '{"states":[{"name":"fish","command":"oh-my-posh init fish --config ~/mytheme.omp.json"}]}'
+oh-my-posh shell dsc set --state '{"states":[{"name":"fish","command":"oh-my-posh init fish --config ~/mytheme.omp.json"}]}'
 ```
 
 This automatically updates your fish `config.fish` with the Oh My Posh initialization command.
@@ -490,7 +490,8 @@ Oh My Posh.
 
 DSC state is stored in the Oh My Posh cache and persists across sessions. This enables:
 
-- **State tracking**: Oh My Posh remembers configurations set through DSC
+- **State tracking**: Oh My Posh remembers configurations set through DSC. For shells, every `oh-my-posh init`
+  replaces the saved `command` with the one that ran, also when it was set through DSC
 - **Idempotency**: Running the same DSC command multiple times produces the same result
 - **State validation**: Query current state before making changes
 
@@ -515,10 +516,10 @@ Initialize multiple shells with different configuration:
 
 ```bash
 # Bash with one configuration
-oh-my-posh init bash dsc set --state '{"states":[{"name":"bash","command":"oh-my-posh init bash --config ~/bash-theme.omp.json"}]}'
+oh-my-posh shell dsc set --state '{"states":[{"name":"bash","command":"oh-my-posh init bash --config ~/bash-theme.omp.json"}]}'
 
 # PowerShell with another configuration
-oh-my-posh init pwsh dsc set --state '{"states":[{"name":"pwsh","command":"oh-my-posh init pwsh --config ~/pwsh-theme.omp.json"}]}'
+oh-my-posh shell dsc set --state '{"states":[{"name":"pwsh","command":"oh-my-posh init pwsh --config ~/pwsh-theme.omp.json"}]}'
 ```
 
 ## Supported shells

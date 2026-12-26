@@ -1,3 +1,48 @@
+def _omp_owns_hook [hook: any] {
+    match ($hook | describe) {
+        'string' => $hook
+        'closure' => (view source $hook)
+        _ => ''
+    } | str contains '$env._OMP_'
+}
+
+# init can run more than once per session, so everything a previous run left behind has to go,
+# including the hook that evaluates this script
+def --env _omp_reset [] {
+    if ($env.config? | is-not-empty) {
+        let hooks = $env.config.hooks
+        $env.config.hooks.pre_prompt = ($hooks.pre_prompt | where {|hook| not (_omp_owns_hook $hook) })
+        $env.config.hooks.pre_execution = ($hooks.pre_execution | where {|hook| not (_omp_owns_hook $hook) })
+    }
+
+    let status = $env.LAST_EXIT_CODE?
+    for job in (job list | get id | where {|id| $id in [$env._OMP_SERVE_JOB? $env._OMP_CYCLE?] }) {
+        try { job kill $job }
+    }
+    # a job that ended by itself makes the caught error overwrite the exit code of the user's command
+    if $status != null {
+        $env.LAST_EXIT_CODE = $status
+    }
+
+    let transient = $env.TRANSIENT_PROMPT_COMMAND?
+    if ($transient | describe) == 'closure' and (view source $transient | str contains '_omp_transient') {
+        hide-env TRANSIENT_PROMPT_COMMAND
+    }
+
+    # a parent shell exports this as a string
+    if $env._OMP_VIMODE? == true {
+        (
+            hide-env --ignore-errors
+                PROMPT_INDICATOR_VI_INSERT
+                PROMPT_INDICATOR_VI_NORMAL
+                TRANSIENT_PROMPT_INDICATOR_VI_INSERT
+                TRANSIENT_PROMPT_INDICATOR_VI_NORMAL
+        )
+    }
+}
+
+_omp_reset
+
 let _omp_executable: string = (echo ::OMP::)
 
 let _omp_executable_is_path = (
@@ -17,6 +62,7 @@ $env.POWERLINE_COMMAND = 'oh-my-posh'
 $env.PROMPT_INDICATOR = ""
 $env._OMP_ENABLE_STREAMING = false
 $env._OMP_HOOKED = false
+$env._OMP_VIMODE = false
 $env._OMP_SERVE_JOB = null
 $env._OMP_CYCLE = 0
 $env.POSH_SESSION_ID = "::SESSION_ID::"
@@ -188,12 +234,12 @@ def --env _omp_primary [] {
     )
 
     let record = (try { job recv --tag $env._OMP_CYCLE --timeout 5sec } catch { null })
+    # the errors caught above overwrote the exit code of the user's command
+    $env.LAST_EXIT_CODE = $context.status
     if $record != null {
         return (_omp_show $record)
     }
 
-    # the caught timeout overwrote the exit code of the user's command
-    $env.LAST_EXIT_CODE = $context.status
     # a daemon that cannot answer would otherwise cost the timeout on every prompt
     $env._OMP_ENABLE_STREAMING = false
     try { job kill $env._OMP_SERVE_JOB }

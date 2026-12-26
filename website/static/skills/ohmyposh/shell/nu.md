@@ -7,10 +7,16 @@
 Add this as the **last line** of the Nushell config file (path: `$nu.config-path`):
 
 ```bash
-oh-my-posh init nu
+$env.config.hooks.pre_prompt ++= [(oh-my-posh init nu --eval)]
 ```
 
-Restart Nushell to apply.
+Reload the config to apply:
+
+```bash
+source $nu.config-path
+```
+
+Replace an existing `oh-my-posh init nu` line without `--eval`, which is deprecated, and keep its other flags.
 
 ## Next step
 

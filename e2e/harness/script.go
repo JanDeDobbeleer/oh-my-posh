@@ -18,18 +18,24 @@ var scriptExtensions = map[string]string{
 }
 
 // InitScript runs `<omp> init <shellName> --config <cfgPath> --print` with OMP_CACHE_DIR
-// pointed at a fresh t.TempDir(), and returns the printed init script text.
+// pointed at a fresh t.TempDir(), and returns the printed init script text. For nu it uses
+// `--eval`, whose output differs from `--print` and is what nu users evaluate.
 func InitScript(t *testing.T, shellName, cfgPath string) string {
 	t.Helper()
 
 	bin := Binary(t)
 
-	cmd := exec.Command(bin, "init", shellName, "--config", cfgPath, "--print")
+	mode := "--print"
+	if shellName == "nu" {
+		mode = "--eval"
+	}
+
+	cmd := exec.Command(bin, "init", shellName, "--config", cfgPath, mode)
 	cmd.Env = append(os.Environ(), "OMP_CACHE_DIR="+t.TempDir())
 
 	output, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Fatalf("omp init %s --config %s --print failed: %v\n%s", shellName, cfgPath, err, output)
+		t.Fatalf("omp init %s --config %s %s failed: %v\n%s", shellName, cfgPath, mode, err, output)
 	}
 
 	return string(output)

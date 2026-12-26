@@ -1,9 +1,11 @@
 package segments
 
 import (
+	"errors"
 	"path/filepath"
 	"testing"
 
+	"github.com/jandedobbeleer/oh-my-posh/src/runtime"
 	"github.com/jandedobbeleer/oh-my-posh/src/runtime/mock"
 	"github.com/jandedobbeleer/oh-my-posh/src/segments/options"
 	"github.com/stretchr/testify/assert"
@@ -11,8 +13,11 @@ import (
 
 func TestTalosctlSegment(t *testing.T) {
 	cases := []struct {
+		EnvError        error
 		Case            string
 		ActiveConfig    string
+		EnvPath         string
+		EnvConfig       string
 		ExpectedString  string
 		ExpectedEnabled bool
 	}{
@@ -36,19 +41,52 @@ func TestTalosctlSegment(t *testing.T) {
 			ActiveConfig:    "other-yaml: not-expected",
 			ExpectedEnabled: false,
 		},
+		{
+			Case:            "TALOSCONFIG overrides home config",
+			ActiveConfig:    "context: home-context",
+			EnvPath:         "/configs/talosconfig",
+			EnvConfig:       "context: lab-cluster",
+			ExpectedEnabled: true,
+			ExpectedString:  "lab-cluster",
+		},
+		{
+			Case:            "TALOSCONFIG without a home config",
+			EnvPath:         "talosconfig",
+			EnvConfig:       "context: lab-cluster",
+			ExpectedEnabled: true,
+			ExpectedString:  "lab-cluster",
+		},
+		{
+			Case:            "TALOSCONFIG points to a missing file",
+			ActiveConfig:    "context: home-context",
+			EnvPath:         "missing",
+			EnvError:        errors.New("no such file"),
+			ExpectedEnabled: true,
+			ExpectedString:  "home-context",
+		},
+		{
+			Case:            "TALOSCONFIG points to an empty file",
+			ActiveConfig:    "context: home-context",
+			EnvPath:         "empty",
+			ExpectedEnabled: false,
+		},
 	}
 
 	for _, tc := range cases {
 		env := new(mock.Environment)
 		env.On("Home").Return("home")
+		env.On("Getenv", "TALOSCONFIG").Return(tc.EnvPath)
 		fcPath := filepath.Join("home", ".talos", "config")
 		env.On("FileContent", fcPath).Return(tc.ActiveConfig)
+		if tc.EnvPath != "" {
+			env.On("StatFile", tc.EnvPath).Return(runtime.FileStat{}, tc.EnvError)
+			env.On("FileContent", tc.EnvPath).Return(tc.EnvConfig)
+		}
 
 		talos := TalosCTL{}
 		talos.Init(options.Map{}, env)
 
-		talos.Enabled()
-		assert.Equal(t, tc.ExpectedEnabled, talos.Enabled())
+		assert.Equal(t, tc.ExpectedEnabled, talos.Enabled(), tc.Case)
 		if tc.ExpectedEnabled {
 			assert.Equal(t, tc.ExpectedString, renderTemplate(env, talos.Template(), talos), tc.Case)
 		}

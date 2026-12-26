@@ -14,4 +14,4 @@ Restart Nushell to apply.
 
 ## Next step
 
-→ [Customize your prompt](/skills/ohmyposh/configuration.md)
+→ [Customize your prompt](../configuration.md)

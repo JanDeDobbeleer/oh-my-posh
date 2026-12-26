@@ -490,7 +490,8 @@ Oh My Posh.
 
 DSC state is stored in the Oh My Posh cache and persists across sessions. This enables:
 
-- **State tracking**: Oh My Posh remembers configurations set through DSC
+- **State tracking**: Oh My Posh remembers configurations set through DSC. For shells, every `oh-my-posh init`
+  replaces the saved `command` with the one that ran, also when it was set through DSC
 - **Idempotency**: Running the same DSC command multiple times produces the same result
 - **State validation**: Query current state before making changes
 

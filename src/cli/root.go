@@ -36,7 +36,7 @@ experience, regardless of where you are. For a detailed guide
 on getting started, have a look at the docs at https://ohmyposh.dev`,
 	Run: func(cmd *cmdtree.Command, args []string) {
 		if initialize {
-			runInit(strings.ToLower(shellName), getFullCommand(cmd, args))
+			runInit(strings.ToLower(shellName), getInitCommand(cmd, args))
 			return
 		}
 

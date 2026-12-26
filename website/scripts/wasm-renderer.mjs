@@ -2,8 +2,8 @@
 // spawning the oh-my-posh CLI once per render.
 //
 // Same code either way: the module and the CLI both call render.SVG, so the bytes are identical.
-// What changes is the cost. Building the gallery used to spawn 124 processes and the segment
-// previews another 117; a browser instantiates this module once and renders every prompt in it,
+// What changes is the cost. Building the gallery used to spawn a process per theme and the
+// previews one per segment; a browser instantiates this module once and renders every prompt in it,
 // and so can a build script.
 //
 // It is also what lets the SVG encoder leave the CLI entirely: nothing outside this module needs

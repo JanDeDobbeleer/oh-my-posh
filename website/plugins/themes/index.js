@@ -5,7 +5,7 @@
  * That mechanism bundles a plugin's entire payload into Docusaurus's shared
  * main.js runtime chunk - fetched on every page of the site, forever, since
  * usePluginData needs the data synchronously available everywhere. That is
- * fine for plugins/segments' small registry.json, but 124 inlined SVGs is a
+ * fine for plugins/segments' small registry.json, but every theme's inlined SVG is a
  * different order of magnitude: measured, it added ~34KB gzip to main.js
  * itself, paid by every visitor on every page, not just /docs/themes.
  *

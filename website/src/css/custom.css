@@ -355,6 +355,11 @@ html[data-theme="dark"] .omp-dark-only.omp-dark-only {
     flex: 0 0 17rem;
     max-width: 17rem;
   }
+
+  /* Upstream caps these at 75%, which would lay the cards out narrower than the segment catalog. */
+  .docs-wrapper main [class*="generatedIndexPage"] {
+    max-width: none !important;
+  }
 }
 
 .table-of-contents {

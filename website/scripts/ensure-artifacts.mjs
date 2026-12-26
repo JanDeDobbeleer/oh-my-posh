@@ -26,7 +26,7 @@ const TERMINAL_BACKGROUNDS = join(WEBSITE_DIR, 'terminal-backgrounds.mjs');
 
 // The flag every one of these renders passes. It is also the newest of them, so a binary that
 // knows it is new enough to have the rest - which is exactly the failure a stale oh-my-posh on
-// PATH produces: "unknown flag: --data-only", 117 times.
+// PATH produces: "unknown flag: --data-only", once per segment.
 const REQUIRED_FLAG = '--data-only';
 
 // Each artifact, the npm script that writes it, and the inputs that invalidate it. Go sources

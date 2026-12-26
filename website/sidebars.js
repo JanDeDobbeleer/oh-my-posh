@@ -15,6 +15,8 @@ export default {
           type: "category",
           label: "Installation",
           collapsed: false,
+          description: "Install Oh My Posh on Windows, macOS, or Linux.",
+          customProps: { preview: "winget / brew / curl" },
           link: {
             type: "generated-index",
             title: "Installation",
@@ -41,7 +43,7 @@ export default {
         id: "configuration/introduction",
       },
       // Split into what you have to understand and what you can switch on,
-      // because a flat list of fifteen gave no clue which was which. Purely a
+      // because a flat list gave no clue which was which. Purely a
       // sidebar regrouping: every document keeps its id and therefore its URL,
       // which matters because this site has no client-redirects plugin, so a
       // moved file is a permanently dead link.

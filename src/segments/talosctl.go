@@ -19,8 +19,7 @@ func (t *TalosCTL) Template() string {
 }
 
 func (t *TalosCTL) Enabled() bool {
-	cfgDir := filepath.Join(t.env.Home(), ".talos")
-	configFile, err := t.getActiveConfig(cfgDir)
+	configFile, err := t.getConfig()
 	if err != nil {
 		log.Error(err)
 		return false
@@ -37,6 +36,16 @@ func (t *TalosCTL) Enabled() bool {
 	}
 
 	return true
+}
+
+func (t *TalosCTL) getConfig() (string, error) {
+	if path := t.env.Getenv("TALOSCONFIG"); path != "" {
+		if _, err := t.env.StatFile(path); err == nil {
+			return t.env.FileContent(path), nil
+		}
+	}
+
+	return t.getActiveConfig(filepath.Join(t.env.Home(), ".talos"))
 }
 
 func (t *TalosCTL) getActiveConfig(cfgDir string) (string, error) {

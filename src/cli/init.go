@@ -144,6 +144,28 @@ func runInit(sh, command string) {
 	}
 
 	fmt.Print(output)
+
+	if sh == shell.NU && !eval && !printOutput && !debug {
+		noticeNuAutoload()
+	}
+}
+
+func noticeNuAutoload() {
+	const key = "NUAUTOLOADNOTICE"
+
+	if _, OK := cache.Device.Get[bool](key); OK {
+		return
+	}
+
+	// a login shell loads its config for remote commands too, stdout belongs to those
+	fmt.Fprint(os.Stderr, `Oh My Posh: "oh-my-posh init nu" without --eval is deprecated.
+In your Nushell config, add --eval next to your other flags and wrap the command in a hook:
+
+  $env.config.hooks.pre_prompt ++= [(oh-my-posh init nu --eval)]
+
+`)
+
+	cache.Device.Set(key, true, cache.ONEWEEK)
 }
 
 func initSecondaryPrompt(cfg *config.Config, env runtime.Environment) shell.SecondaryPrompt {

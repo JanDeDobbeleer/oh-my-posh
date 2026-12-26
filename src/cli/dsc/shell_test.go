@@ -206,6 +206,16 @@ func TestUpdateShellConfig(t *testing.T) {
 			expectedUpdate: true,
 		},
 		{
+			name: "nu - replace the autoload initialization",
+			shell: &Shell{
+				Name:    "nu",
+				Command: "oh-my-posh init nu",
+			},
+			content:        "$env.config.show_banner = false\noh-my-posh init nu\n",
+			expectedOutput: "$env.config.show_banner = false\n$env.config.hooks.pre_prompt ++= [(oh-my-posh init nu --eval)]\n",
+			expectedUpdate: true,
+		},
+		{
 			name: "preserve indentation when updating",
 			shell: &Shell{
 				Name:    "bash",
@@ -434,6 +444,22 @@ func TestShellCommand(t *testing.T) {
 				Command: "oh-my-posh init xonsh",
 			},
 			expected: `execx($(oh-my-posh init xonsh))`,
+		},
+		{
+			name: "nu shell command",
+			shell: &Shell{
+				Name:    "nu",
+				Command: "oh-my-posh init nu --config=~/theme.json --eval",
+			},
+			expected: `$env.config.hooks.pre_prompt ++= [(oh-my-posh init nu --config=~/theme.json --eval)]`,
+		},
+		{
+			name: "nu shell command recorded before --eval",
+			shell: &Shell{
+				Name:    "nu",
+				Command: "oh-my-posh init nu --config=~/theme.json",
+			},
+			expected: `$env.config.hooks.pre_prompt ++= [(oh-my-posh init nu --config=~/theme.json --eval)]`,
 		},
 		{
 			name: "unknown shell command",

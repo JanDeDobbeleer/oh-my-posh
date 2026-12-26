@@ -141,6 +141,14 @@ func TestNuStreamingTracksExecutedCommands(t *testing.T) {
 	}
 }
 
+func TestNuStreamingKeepsExitCode(t *testing.T) {
+	session := harness.Start(t, nuShell(t), harness.WriteConfig(t, harness.Streaming))
+	session.WaitForPrompt()
+
+	session.SendLine("print $env.LAST_EXIT_CODE")
+	session.WaitFor(regexp.MustCompile(`(?s)print \$env\.LAST_EXIT_CODE\s+0\s+E2E:0>`))
+}
+
 func TestNuViMode(t *testing.T) {
 	tests := []struct {
 		name      string

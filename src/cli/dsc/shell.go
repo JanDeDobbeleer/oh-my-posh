@@ -214,6 +214,13 @@ func (s *Shell) shellCommand() string {
 		return fmt.Sprintf(`eval (%s)`, s.Command)
 	case shell.XONSH:
 		return fmt.Sprintf(`execx($(%s))`, s.Command)
+	case shell.NU:
+		command := s.Command
+		if !strings.Contains(command, "--eval") {
+			command += " --eval"
+		}
+
+		return fmt.Sprintf(`$env.config.hooks.pre_prompt ++= [(%s)]`, command)
 	default:
 		return s.Command
 	}

@@ -2,6 +2,7 @@ package shell
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"hash/fnv"
 	"os"
@@ -13,6 +14,11 @@ import (
 	"github.com/jandedobbeleer/oh-my-posh/src/cache"
 	"github.com/jandedobbeleer/oh-my-posh/src/log"
 	"github.com/jandedobbeleer/oh-my-posh/src/runtime"
+)
+
+const (
+	nuAutoloadDir    = "NUAUTOLOADDIR"
+	nuAutoloadScript = "oh-my-posh.nu"
 )
 
 var scriptPathCache string
@@ -182,11 +188,8 @@ func scriptPath(env runtime.Environment) (string, error) {
 		return scriptPathCache, nil
 	}
 
-	const autoloadDir = "NUAUTOLOADDIR"
-	const fileName = "oh-my-posh.nu"
-
-	if dir, OK := cache.Device.Get[string](autoloadDir); OK {
-		scriptPathCache = filepath.Join(dir, fileName)
+	if dir, OK := cache.Device.Get[string](nuAutoloadDir); OK {
+		scriptPathCache = filepath.Join(dir, nuAutoloadScript)
 		log.Debug("autoload path for nu from cache:", dir)
 		return scriptPathCache, nil
 	}
@@ -211,8 +214,23 @@ func scriptPath(env runtime.Environment) (string, error) {
 		return "", err
 	}
 
-	cache.Device.Set(autoloadDir, autoloadPath, cache.INFINITE)
-	scriptPathCache = filepath.Join(autoloadPath, fileName)
+	cache.Device.Set(nuAutoloadDir, autoloadPath, cache.INFINITE)
+	scriptPathCache = filepath.Join(autoloadPath, nuAutoloadScript)
 	log.Debug("script path for nu:", scriptPathCache)
 	return scriptPathCache, nil
+}
+
+func removeNuAutoloadScript() {
+	dir, OK := cache.Device.Get[string](nuAutoloadDir)
+	if !OK {
+		return
+	}
+
+	err := os.Remove(filepath.Join(dir, nuAutoloadScript))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		log.Error(err)
+		return
+	}
+
+	cache.Device.Delete(nuAutoloadDir)
 }

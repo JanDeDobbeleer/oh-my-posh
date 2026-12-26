@@ -4,12 +4,12 @@ on:
     types:
       - closed
 
-# The callee comments with the personal token, the job token only checks out.
 permissions:
   contents: read
+  pull-requests: write
 
 jobs:
   contributors:
     uses: jandedobbeleer/workflows/.github/workflows/contributors.yml@main
     secrets:
-      token: ${{ secrets.GH_PAT }}
+      token: ${{ secrets.GITHUB_TOKEN }}

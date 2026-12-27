@@ -609,13 +609,27 @@ if bind \x20 --user 2>/dev/null | string match -qe _omp_space_key_handler
     bind -e \x20 -M insert
 end
 
+# `read` shares the prompt's key bindings but draws its own prompt, so a handler
+# that touches the prompt state there leaks it into the next real prompt.
+function _omp_in_read
+    # fish >= 4.0.1
+    if status is-interactive-read 2>/dev/null
+        return 0
+    end
+
+    # older versions can only tell that a command is running, which misses a
+    # `read` started by a key binding or an event handler. The name is that of
+    # the command line's first command, not `read` itself.
+    test (status current-command) != fish
+end
+
 # tooltip
 
 function _omp_space_key_handler
     commandline --insert ' '
     commandline --function expand-abbr
 
-    if test (status current-command) = read
+    if _omp_in_read
         return
     end
 
@@ -640,7 +654,7 @@ end
 function _omp_backspace_key_handler
     commandline --function backward-delete-char
 
-    if test (status current-command) = read
+    if _omp_in_read
         return
     end
 
@@ -669,7 +683,7 @@ end
 # transient prompt
 
 function _omp_enter_key_handler
-    if test (status current-command) = read
+    if _omp_in_read
         commandline --function execute
         return
     end
@@ -728,7 +742,7 @@ function _omp_enter_key_handler
 end
 
 function _omp_ctrl_c_key_handler
-    if test (status current-command) = read
+    if _omp_in_read
         commandline --function cancel-commandline
         return
     end

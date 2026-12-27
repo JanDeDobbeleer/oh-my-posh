@@ -532,7 +532,7 @@ func (n *Project) getLakeTomlPackage(file string) *ProjectData {
 }
 
 func (n *Project) getProjectData(item ProjectItem) *ProjectData {
-	content := n.env.FileContent(item.Files[0])
+	content := n.env.FileContent(n.firstExistingFile(item.Files))
 
 	var data ProjectData
 	err := toml.Unmarshal([]byte(content), &data)

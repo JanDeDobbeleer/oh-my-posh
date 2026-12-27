@@ -432,6 +432,14 @@ func TestPackage(t *testing.T) {
 			PackageContents: "[",
 		},
 		{
+			Case:            "Julia project in Project.toml",
+			ExpectedEnabled: true,
+			ExpectedString:  "\uf487 0.1.0 ProjectEuler",
+			Name:            "julia",
+			File:            "Project.toml",
+			PackageContents: "name = \"ProjectEuler\"\nversion = \"0.1.0\"",
+		},
+		{
 			Case:            "lakefile.lean plain name",
 			ExpectedEnabled: true,
 			ExpectedString:  "Example1",

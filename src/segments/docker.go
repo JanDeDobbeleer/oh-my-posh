@@ -151,6 +151,11 @@ func (d *Docker) fetchContext() bool {
 		}
 	}
 
+	// DOCKER_CONTEXT overrides the config file, also when it selects the default context
+	if d.env.Getenv("DOCKER_CONTEXT") == defaultStr {
+		return false
+	}
+
 	// Check `$DOCKER_CONFIG/config.json` when DOCKER_CONFIG is set, otherwise `$HOME/.docker/config.json`.
 	// Return the current context if it is not empty and not `default`
 	for _, f := range d.configFiles() {

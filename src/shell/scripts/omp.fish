@@ -623,6 +623,27 @@ function _omp_in_read
     test (status current-command) != fish
 end
 
+# The stock vi bindings for Enter and Ctrl-C end in insert mode. `bind -m insert`
+# can't do that for ours, as emacs mode uses the `default` bind mode too.
+# Returns 0 when the mode changed.
+function _omp_restore_insert_mode
+    if not contains -- "$fish_bind_mode" default visual
+        return 1
+    end
+
+    # $fish_key_bindings doesn't name vi when a custom function mixes vi and
+    # emacs bindings, the stock binding always tells
+    if not bind --preset -M default \r 2>/dev/null | string match --quiet -- '* -m insert *'
+        return 1
+    end
+
+    if test "$fish_bind_mode" = visual
+        commandline --function end-selection
+    end
+
+    set --global fish_bind_mode insert
+end
+
 # tooltip
 
 function _omp_space_key_handler
@@ -683,6 +704,9 @@ end
 # transient prompt
 
 function _omp_enter_key_handler
+    _omp_restore_insert_mode
+    set --local mode_restored $status
+
     if _omp_in_read
         commandline --function execute
         return
@@ -723,6 +747,12 @@ function _omp_enter_key_handler
         return
     end
 
+    # an incomplete command stays in the editor, so its prompt has to show the
+    # new mode
+    if test $validity -eq 2 && test $mode_restored -eq 0
+        commandline --function repaint-mode
+    end
+
     if test $validity -eq 0 || test -z (string trim -l -- "$buffer" | string collect)
         set --global _omp_new_prompt 1
         set --global _omp_tooltip_command ''
@@ -742,12 +772,19 @@ function _omp_enter_key_handler
 end
 
 function _omp_ctrl_c_key_handler
+    _omp_restore_insert_mode
+    set --local mode_restored $status
+
     if _omp_in_read
         commandline --function cancel-commandline
         return
     end
 
     if test -z (commandline --current-buffer | string collect)
+        if test $mode_restored -eq 0
+            commandline --function repaint-mode
+        end
+
         return
     end
 
@@ -775,7 +812,6 @@ bind \n _omp_enter_key_handler -M insert
 bind \n _omp_enter_key_handler -M visual
 bind \cc _omp_ctrl_c_key_handler -M default
 bind \cc _omp_ctrl_c_key_handler -M insert
-bind \cc _omp_ctrl_c_key_handler -M visual
 
 # legacy functions
 function enable_poshtransientprompt

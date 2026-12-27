@@ -93,7 +93,7 @@ Quick reference:
 | Bash       | `~/.bashrc`                           | `eval "$(oh-my-posh init bash)"`                |
 | Zsh        | `~/.zshrc`                            | `eval "$(oh-my-posh init zsh)"`                 |
 | Fish       | `~/.config/fish/config.fish`          | `oh-my-posh init fish \| source`               |
-| Nu         | `$nu.config-path`                     | `oh-my-posh init nu`                            |
+| Nu         | `$nu.config-path`                     | `$env.config.hooks.pre_prompt ++= [(oh-my-posh init nu --eval)]` |
 | Cmd        | Clink scripts / oh-my-posh.lua        | `load(io.popen('oh-my-posh init cmd'):read("*a"))()` |
 | Elvish     | `~/.elvish/rc.elv`                    | `eval (oh-my-posh init elvish)`                 |
 | Xonsh      | `~/.xonshrc`                          | `execx($(oh-my-posh init xonsh))`               |

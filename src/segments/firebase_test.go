@@ -37,6 +37,19 @@ func TestFirebaseSegment(t *testing.T) {
 			ExpectedString:  "project-name",
 		},
 		{
+			Case:            "sibling directory sharing a prefix",
+			ExpectedEnabled: false,
+			ActiveConfig:    config,
+			ActivePath:      "path-staging",
+		},
+		{
+			Case:            "closest project wins",
+			ExpectedEnabled: true,
+			ActiveConfig:    `{"activeProjects": {"path": "outer", "path/nested": "inner"}}`,
+			ActivePath:      "path/nested/subpath",
+			ExpectedString:  "inner",
+		},
+		{
 			Case:            "no active config",
 			ExpectedEnabled: false,
 		},

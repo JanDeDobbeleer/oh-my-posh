@@ -345,6 +345,67 @@ var featureScenarios = []scenario{
 		},
 	},
 	{
+		name:     "vi-mode-insert",
+		overlays: []harness.Overlay{harness.Transient, harness.ViMode},
+		skips: map[string]string{
+			"bash": "this scenario exercises fish vi-mode key bindings",
+			"zsh":  "this scenario exercises fish vi-mode key bindings",
+			"pwsh": "this scenario exercises fish vi-mode key bindings",
+			"nu":   "this scenario exercises fish vi-mode key bindings",
+		},
+		run: func(t *testing.T, sh harness.ShellDef, s *harness.Session) {
+			// Emacs mode shares the `default` bind mode with vi's normal mode, and has
+			// to stay in it.
+			s.SendLine("echo emacs-$fish_bind_mode")
+			s.WaitFor(regexp.MustCompile(`(?s)emacs-default.*E2E:0>`))
+
+			s.SendLine("set -g fish_key_bindings fish_vi_key_bindings; clear")
+			s.WaitFor(regexp.MustCompile(`^\s*E2E:0>MODE:insert`))
+
+			s.SendText("echo first")
+			s.SendText("\x1b")
+			s.WaitFor(regexp.MustCompile(`MODE:normal`))
+			s.SendText("\r")
+			s.WaitFor(regexp.MustCompile(`(?s)first.*first.*MODE:insert`))
+
+			s.SendText("canceled")
+			s.SendText("\x1b")
+			s.WaitFor(regexp.MustCompile(`MODE:normal`))
+			s.SendText("\x03")
+			s.WaitFor(regexp.MustCompile(`(?s)canceled.*MODE:insert`))
+
+			s.SendText("if true")
+			s.SendText("\x1b")
+			s.WaitFor(regexp.MustCompile(`MODE:normal`))
+			s.SendText("\r")
+			s.WaitFor(regexp.MustCompile(`MODE:insert.*if tru`))
+		},
+	},
+	{
+		name:     "vi-mode-visual-interrupt",
+		overlays: []harness.Overlay{harness.Transient, harness.ViMode},
+		skips: map[string]string{
+			"bash": "this scenario exercises fish vi-mode key bindings",
+			"zsh":  "this scenario exercises fish vi-mode key bindings",
+			"pwsh": "this scenario exercises fish vi-mode key bindings",
+			"nu":   "this scenario exercises fish vi-mode key bindings",
+		},
+		run: func(t *testing.T, sh harness.ShellDef, s *harness.Session) {
+			s.SendLine("set -g fish_key_bindings fish_vi_key_bindings; clear")
+			s.WaitFor(regexp.MustCompile(`^\s*E2E:0>MODE:insert`))
+
+			s.SendText("echo kept")
+			s.SendText("\x1b")
+			s.WaitFor(regexp.MustCompile(`MODE:normal`))
+			s.SendText("v")
+			s.WaitFor(regexp.MustCompile(`MODE:visual`))
+			s.SendText("\x03")
+			s.WaitFor(regexp.MustCompile(`MODE:normal.*echo kept`))
+			s.SendText("\r")
+			s.WaitFor(regexp.MustCompile(`(?s)kept.*kept.*MODE:insert`))
+		},
+	},
+	{
 		// color boots with the Colored overlay and asserts the fixed "CLR" marker
 		// renders with its configured truecolor foreground/background, verifying
 		// screen-level color rendering rather than just the raw SGR bytes.

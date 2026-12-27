@@ -44,7 +44,7 @@ func TestWTTrackedTime(t *testing.T) {
 		{
 			Case:     "negative number",
 			Seconds:  -9900,
-			Expected: "2h 45m",
+			Expected: "-2h 45m",
 		},
 		{
 			Case:     "no cache 2h 45m",

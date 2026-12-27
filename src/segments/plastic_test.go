@@ -263,6 +263,30 @@ func TestPlasticParseSmartbranchSelector(t *testing.T) {
 	assert.Equal(t, "/main/fix-002", selector)
 }
 
+func TestPlasticSelectorNames(t *testing.T) {
+	cases := []struct {
+		Case     string
+		Selector string
+		Expected string
+	}{
+		{Case: "label with dots", Selector: `label "v1.2.0"`, Expected: "tag v1.2.0"},
+		{Case: "branch with dots", Selector: `branch "/main/release-1.2"`, Expected: "branch /main/release-1.2"},
+		{Case: "smartbranch with dots", Selector: `smartbranch "/main/release-1.2"`, Expected: "branch /main/release-1.2"},
+	}
+
+	for _, tc := range cases {
+		env := new(mock.Environment)
+		content := "repository \"default\"\r\n  path \"/\"\r\n    " + tc.Selector
+		env.On("FileContent", "/dir/.plastic//plastic.selector").Return(content)
+
+		p := &Plastic{plasticWorkspaceFolder: "/dir"}
+		p.Init(options.Map{TagIcon: "tag ", BranchIcon: "branch "}, env)
+		p.setSelector()
+
+		assert.Equal(t, tc.Expected, p.Selector.String(), tc.Case)
+	}
+}
+
 func TestPlasticStatus(t *testing.T) {
 	p := &Plastic{
 		Status: &PlasticStatus{

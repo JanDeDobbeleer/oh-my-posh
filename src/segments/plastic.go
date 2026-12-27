@@ -177,11 +177,11 @@ func (p *Plastic) parseChangesetSelector(selector string) string {
 }
 
 func (p *Plastic) parseLabelSelector(selector string) string {
-	return p.parseStringPattern(selector, `label "(?P<label>[a-zA-Z0-9\-\_]+?)"`, "label")
+	return p.parseStringPattern(selector, `label "(?P<label>[^"]+)"`, "label")
 }
 
 func (p *Plastic) parseBranchSelector(selector string) string {
-	return p.parseStringPattern(selector, `branch "(?P<branch>[\/a-zA-Z0-9\-\_]+?)"`, "branch")
+	return p.parseStringPattern(selector, `branch "(?P<branch>[^"]+)"`, "branch")
 }
 
 func (p *Plastic) getCmCommandOutput(args ...string) string {

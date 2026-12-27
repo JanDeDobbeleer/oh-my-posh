@@ -33,6 +33,13 @@ func TestDockerContext(t *testing.T) {
 		{Case: "no docker context active", ExpectedEnabled: false},
 		{Case: "config file", Expected: "alpine", ExpectedEnabled: true, HasFiles: true, ConfigFile: `{"currentContext": "alpine"}`},
 		{Case: "config file - default", ExpectedEnabled: false, HasFiles: true, ConfigFile: `{"currentContext": "default"}`},
+		{
+			Case:            "DOCKER_CONTEXT default overrides the config file",
+			ExpectedEnabled: false,
+			HasFiles:        true,
+			ConfigFile:      `{"currentContext": "alpine"}`,
+			EnvVar:          envVar{name: "DOCKER_CONTEXT", value: "default"},
+		},
 		{Case: "config file - broken", ExpectedEnabled: false, HasFiles: true, ConfigFile: `{`},
 		{
 			Case:             "DOCKER_CONFIG overrides home config",

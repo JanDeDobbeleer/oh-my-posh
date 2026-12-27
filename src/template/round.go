@@ -44,5 +44,9 @@ func secondsRound(seconds any) string {
 	writePart(hour, "h")
 	writePart(minute, "m")
 	writePart(second, "s")
-	return strings.Trim(builder.String(), " ")
+	result := strings.Trim(builder.String(), " ")
+	if neg {
+		return "-" + result
+	}
+	return result
 }

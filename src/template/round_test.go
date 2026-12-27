@@ -21,6 +21,8 @@ func TestRoundSeconds(t *testing.T) {
 		{Case: "double - 1 day 2 minutes 30 seconds", Expected: "1d 2m 30s", Template: "{{ secondsRound 86550.555 }}"},
 		{Case: "int - 1 month 1 day 2 minutes 30 seconds", Expected: "1mo 1d 2m 30s", Template: "{{ secondsRound 2716350 }}"},
 		{Case: "int - 1 year 1 month 1 day 2 minutes 30 seconds", Expected: "1y 1mo 1d 2m 30s", Template: "{{ secondsRound 34276350 }}"},
+		{Case: "negative", Expected: "-1m 30s", Template: "{{ secondsRound -90 }}"},
+		{Case: "negative day", Expected: "-1d 2m 30s", Template: "{{ secondsRound -86550 }}"},
 		{Case: "error", Expected: "", Template: "{{ secondsRound foo }}", ShouldError: true},
 	}
 

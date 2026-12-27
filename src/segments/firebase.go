@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/jandedobbeleer/oh-my-posh/src/log"
+	"github.com/jandedobbeleer/oh-my-posh/src/runtime/path"
 )
 
 const (
@@ -44,16 +45,23 @@ func (f *Firebase) Enabled() bool {
 	// Within the activeProjects is a key value pair
 	// of the path to the project and the project name
 
-	// Test if the current directory is a project path
-	// and if it is, return the project name
+	// Test if the current directory is inside a project path
+	// and if it is, return the name of the closest project
+	pwd := f.env.Pwd()
+	root := ""
 	for key, value := range data.ActiveProject {
-		if strings.HasPrefix(f.env.Pwd(), key) {
-			f.Project = value
-			return true
+		if len(key) > len(root) && isWithinDir(pwd, key) {
+			root, f.Project = key, value
 		}
 	}
 
-	return false
+	return root != ""
+}
+
+// isWithinDir expects a non-empty dir.
+func isWithinDir(pwd, dir string) bool {
+	rest, found := strings.CutPrefix(pwd, dir)
+	return found && (rest == "" || path.IsSeparator(rest[0]) || path.IsSeparator(dir[len(dir)-1]))
 }
 
 func (f *Firebase) getActiveConfig(cfgDir string) (string, error) {

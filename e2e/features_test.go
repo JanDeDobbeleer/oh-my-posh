@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"fmt"
+	"os/exec"
 	"regexp"
 	"strings"
 	"testing"
@@ -145,11 +146,38 @@ var featureScenarios = []scenario{
 			"nu":   "this scenario exercises fish read prompt key bindings",
 		},
 		run: func(t *testing.T, sh harness.ShellDef, s *harness.Session) {
-			s.SendLine("read -P 'value: ' answer; echo read-accepted-$answer")
+			// fish names the running command after the first one on the line, so a
+			// `read` called from a function does not show up as `read` (#8021).
+			s.SendLine("function ask; read -gP 'value: ' answer; end; ask; echo read-accepted-$answer")
+			s.WaitFor(regexp.MustCompile(`(?s)value:.*value: `))
+			// An answer is not a command, so invalid fish syntax must be accepted too.
+			s.SendLine("hi :)")
+
+			s.WaitFor(regexp.MustCompile(`(?s)read-accepted-hi :\).*E2E:0>`))
+		},
+	},
+	{
+		name:     "transient-read-binding",
+		overlays: []harness.Overlay{harness.Transient},
+		skips: map[string]string{
+			"bash": "this scenario exercises fish read prompt key bindings",
+			"zsh":  "this scenario exercises fish read prompt key bindings",
+			"pwsh": "this scenario exercises fish read prompt key bindings",
+			"nu":   "this scenario exercises fish read prompt key bindings",
+		},
+		run: func(t *testing.T, sh harness.ShellDef, s *harness.Session) {
+			supported := "status is-interactive-read 2>/dev/null; test $status -ne 2"
+			if err := exec.Command(sh.Binary, "-c", supported).Run(); err != nil {
+				t.Skip("fish < 4.0.1 cannot detect a read started by a key binding")
+			}
+
+			s.SendLine("function ask; read -P 'value: ' answer; commandline -f repaint; end; bind \\cg ask")
+			s.WaitFor(regexp.MustCompile(`(?s)bind .*E2E:0>`))
+			s.SendText("\x07")
 			s.WaitFor(regexp.MustCompile(`(?s)value:.*value: `))
 			s.SendLine("read-value")
 
-			s.WaitFor(regexp.MustCompile(`(?s)read-accepted-read-value.*E2E:0>`))
+			s.WaitFor(regexp.MustCompile(`(?s)read-value.*E2E:0>`))
 		},
 	},
 	{

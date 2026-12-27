@@ -345,6 +345,36 @@ var featureScenarios = []scenario{
 		},
 	},
 	{
+		// Ctrl-C interrupts the whole foreground process group. A serve daemon that dies
+		// on it can take fish down with it: the key handler then writes to a pipe nobody
+		// reads.
+		name:     "streaming-interrupt",
+		overlays: []harness.Overlay{harness.Transient, harness.Streaming},
+		skips: map[string]string{
+			"bash": "this scenario exercises the process group of the fish serve daemon",
+			"zsh":  "this scenario exercises the process group of the fish serve daemon",
+			"pwsh": "this scenario exercises the process group of the fish serve daemon",
+			"nu":   "this scenario exercises the process group of the fish serve daemon",
+		},
+		run: func(t *testing.T, sh harness.ShellDef, s *harness.Session) {
+			daemon := func(label string) string {
+				s.SendLine("echo " + label + "-(string join - $_omp_serve_pid)-end")
+				re := regexp.MustCompile(label + `-(\d+-\d+)-end`)
+				return re.FindStringSubmatch(s.WaitFor(re))[1]
+			}
+
+			before := daemon("before")
+			s.WaitFor(regexp.MustCompile(`(?s)before-\d.*E2E:0>`))
+
+			s.SendText("canceled")
+			s.WaitFor(regexp.MustCompile(`E2E:0> ?canceled`))
+			s.SendText("\x03")
+			s.WaitFor(regexp.MustCompile(`(?s)canceled.*E2E:\d+>`))
+
+			assert.Equal(t, before, daemon("after"), "%s: Ctrl-C restarted the serve daemon", sh.Name)
+		},
+	},
+	{
 		name:     "vi-mode-insert",
 		overlays: []harness.Overlay{harness.Transient, harness.ViMode},
 		skips: map[string]string{

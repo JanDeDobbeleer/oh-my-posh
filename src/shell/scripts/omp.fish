@@ -220,6 +220,9 @@ end
 # shell and blocks it. An external process pipeline forks properly, hence
 # tempfiles + SIGUSR1 instead of variables.
 set --global _omp_serve_reader_script '
+# Ctrl-C at the prompt reaches this process too, and the daemon can not outlive
+# its reader
+trap "" INT
 set parent_pid $argv[1]
 set tempfile $argv[2]
 set marker (printf "\x1e")

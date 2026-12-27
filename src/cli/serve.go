@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/signal"
 	"strings"
 
 	"github.com/jandedobbeleer/oh-my-posh/src/cache"
@@ -81,6 +82,11 @@ func createServeCmd() *cmdtree.Command {
 		Hidden: true,
 		Args:   cmdtree.NoArgs,
 		Run: func(_ *cmdtree.Command, _ []string) {
+			// Ctrl-C at the prompt interrupts the shell's whole process group. The
+			// shell is about to write to the request pipe at that moment, and in
+			// fish that write never returns once the daemon is gone.
+			signal.Ignore(os.Interrupt)
+
 			if shellName == "" {
 				shellName = shell.GENERIC
 			}

@@ -98,6 +98,24 @@ func TestPythonTemplate(t *testing.T) {
 			PyvenvCfg:      "home = /usr/bin/\nprompt = \"myproject\"\n",
 			Expected:       "myproject 3.8",
 		},
+		{
+			Case:           "pyvenv.cfg prompt with single quotes (venv)",
+			FetchVersion:   true,
+			VirtualEnvName: "VENV",
+			PythonPath:     "/home/user/.pyenv/shims/python",
+			Template:       "{{ if .Venv }}{{ .Venv }} {{ end }}{{ .Major }}.{{ .Minor }}",
+			PyvenvCfg:      "home = /usr/bin/\nprompt = 'myproject'\n",
+			Expected:       "myproject 3.8",
+		},
+		{
+			Case:           "pyvenv.cfg prompt with embedded and trailing apostrophes",
+			FetchVersion:   true,
+			VirtualEnvName: "VENV",
+			PythonPath:     "/home/user/.pyenv/shims/python",
+			Template:       "{{ if .Venv }}{{ .Venv }} {{ end }}{{ .Major }}.{{ .Minor }}",
+			PyvenvCfg:      "home = /usr/bin/\nprompt = \"it's 'api'\"\n",
+			Expected:       "it's 'api' 3.8",
+		},
 	}
 
 	for _, tc := range cases {

@@ -28,7 +28,7 @@ Corrections in past sessions keep landing on these. Check each one before you re
 
 | Path                          | Purpose                                                                      |
 | ----------------------------- | ---------------------------------------------------------------------------- |
-| `src/segments/`               | One `.go` and one `_test.go` per segment                                     |
+| `src/segments/`               | Segment implementations and tests                                            |
 | `src/config/`                 | Segment registry; an unregistered segment fails silently at runtime          |
 | `src/prompt/`                 | Rendering engine                                                             |
 | `src/runtime/`                | `Environment` abstraction and its mock                                       |

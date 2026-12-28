@@ -33,7 +33,7 @@ description: "Install, configure, or troubleshoot Oh My Posh/ohmyposh: shell ini
    oh-my-posh font install meslo
    ```
 
-   `oh-my-posh font list` prints every installable font. Recommended: **Meslo LGM NF**.
+   `oh-my-posh font list` lists catalog font names. Recommended: **Meslo LGM NF**.
    Set it in the terminal emulator's font settings after installing.
 
 4. **Customize the prompt** → see [configuration](/skills/ohmyposh/configuration.md)

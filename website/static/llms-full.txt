@@ -183,7 +183,6 @@ Top-level fields: `version`, `blocks`, `final_space`, `console_title_template`,
 | `go`           | Go version                          |
 | `rust`         | Rust version                        |
 | `aws`          | AWS profile/region                  |
-| `azure`        | Azure subscription                  |
 | `kubectl`      | Kubernetes context                  |
 | `battery`      | Battery level                       |
 | `time`         | Current time                        |

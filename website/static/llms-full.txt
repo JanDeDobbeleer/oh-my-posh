@@ -62,7 +62,7 @@ Oh My Posh themes use glyphs and icons from Nerd Fonts. Install a Nerd Font with
 oh-my-posh font install meslo
 ```
 
-List every installable font with `oh-my-posh font list`. Recommended font: Meslo LGM NF. Set the font in your terminal emulator after installation.
+List catalog font names with `oh-my-posh font list`. Recommended font: Meslo LGM NF. Set the font in your terminal emulator after installation.
 
 ---
 

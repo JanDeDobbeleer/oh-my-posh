@@ -80,7 +80,8 @@ eval "$(oh-my-posh init bash --config /mnt/c/Users/<WINDOWSUSERNAME>/mytheme.omp
 
 ## Live reload during editing
 
-Enable live reload so prompt changes appear without restarting the shell:
+Enable live reload for prompt edits; restart your shell after adding tooltips or a transient prompt, or a right
+prompt when live reload was enabled after shell startup:
 
 ```bash
 oh-my-posh enable reload

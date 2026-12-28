@@ -50,7 +50,7 @@ oh-my-posh get shell
 
 - **Icons show as boxes** — install a Nerd Font and set it in the terminal emulator.
 - **`oh-my-posh` not found after install** — restart the terminal or add the install path to `$PATH`.
-- **Slow prompt** -- enable async rendering by setting `"async": true` at the top level of your config.
+- **Slow prompt** -- in PowerShell, Bash, Zsh, or Fish, set top-level `"async": true` to defer prompt initialization.
 
 Full documentation: <https://ohmyposh.dev/docs>
 FAQ: <https://ohmyposh.dev/docs/faq>

@@ -93,7 +93,8 @@ Disable:
 oh-my-posh disable reload
 ```
 
-Preview every configured prompt without restarting:
+Preview the primary prompt and configured right, secondary, transient, debug, valid, and error prompts
+without restarting:
 
 ```bash
 oh-my-posh print preview

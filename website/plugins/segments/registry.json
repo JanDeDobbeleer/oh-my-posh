@@ -124,6 +124,10 @@
     "docId": "elixir"
   },
   {
+    "type": "envmgr",
+    "docId": "envmgr"
+  },
+  {
     "type": "executiontime",
     "docId": "executiontime"
   },

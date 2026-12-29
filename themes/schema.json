@@ -437,6 +437,7 @@
             "dotnet",
             "dvc",
             "elixir",
+            "envmgr",
             "executiontime",
             "firebase",
             "flutter",
@@ -1871,6 +1872,19 @@
                 }
               }
             }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "envmgr"
+              }
+            }
+          },
+          "then": {
+            "title": "envmgr Segment",
+            "description": "Display the active envmgr profile and the current config server."
           }
         },
         {

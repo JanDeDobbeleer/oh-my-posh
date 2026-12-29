@@ -52,12 +52,30 @@ func (a *Argocd) Enabled() bool {
 }
 
 func (a *Argocd) getConfigPath() string {
-	cp := path.Join(a.env.Home(), ".config", "argocd", "config")
-	cpo := a.getConfigFromOpts()
-	if len(cpo) > 0 {
-		cp = cpo
+	if configPath := a.getConfigFromOpts(); configPath != "" {
+		return configPath
 	}
-	return cp
+
+	return path.Join(a.getConfigDir(), "config")
+}
+
+// the order matches the argocd CLI, where an existing legacy folder wins over XDG_CONFIG_HOME:
+// https://argo-cd.readthedocs.io/en/stable/user-guide/environment-variables/
+func (a *Argocd) getConfigDir() string {
+	if configDir := a.env.Getenv("ARGOCD_CONFIG_DIR"); configDir != "" {
+		return configDir
+	}
+
+	legacyConfigDir := path.Join(a.env.Home(), ".argocd")
+	if a.env.HasFolder(legacyConfigDir) {
+		return legacyConfigDir
+	}
+
+	if xdgConfigHome := a.env.Getenv("XDG_CONFIG_HOME"); xdgConfigHome != "" {
+		return path.Join(xdgConfigHome, "argocd")
+	}
+
+	return path.Join(a.env.Home(), ".config", "argocd")
 }
 
 func (a *Argocd) getConfigFromOpts() string {

@@ -8,6 +8,14 @@ sidebar_label: ArgoCD
 
 Display the current [ArgoCD][argocd] context name, user and/or server.
 
+The segment reads the same config file as the `argocd` CLI, from the first of these that applies:
+
+1. the `--config` flag in `ARGOCD_OPTS`
+2. `$ARGOCD_CONFIG_DIR/config`
+3. `~/.argocd/config`, when the legacy `~/.argocd` folder exists
+4. `$XDG_CONFIG_HOME/argocd/config`
+5. `~/.config/argocd/config`
+
 ## Sample Configuration
 
 import Config from "@site/src/components/Config.js";

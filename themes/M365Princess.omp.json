@@ -20,7 +20,7 @@
           "leading_diamond": "\ue0b6",
           "foreground": "p:white",
           "background": "p:tan",
-          "template": "{{ if .Env.PNPPSHOST }} \uf8c5 {{ .Env.PNPPSHOST }} {{ end }}"
+          "template": "{{ if .Env.PNPPSHOST }} \udb80\udfc6 {{ .Env.PNPPSHOST }} {{ end }}"
         },
         {
           "type": "text",

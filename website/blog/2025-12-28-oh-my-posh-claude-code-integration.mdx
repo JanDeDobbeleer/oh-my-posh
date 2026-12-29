@@ -18,15 +18,18 @@ authors:
   image_url: https://avatars.githubusercontent.com/u/2492783?v=4
 ---
 
+import Terminal from "@site/src/components/Terminal";
+import claude from "@site/generated/demos/claude.json";
+
 Terminal customization just got a lot smarter. Oh My Posh now integrates with [Claude Code](https://code.claude.com/)
 through its [`statusline` functionality](https://code.claude.com/docs/en/statusline), bringing real-time AI session
 information  and development context directly into your Claude Code prompt.
 This isn't just another segment: it's a bridge between your
 development workflow and AI-powered coding assistance.
 
-![Claude Code](/img/claude.png)
+<Terminal scenes={claude} />
 
-<!--truncate-->
+{/* truncate */}
 ## What is Claude Code's statusline?
 
 Claude Code's `statusline` feature allows you to create custom status displays that appear at the bottom of

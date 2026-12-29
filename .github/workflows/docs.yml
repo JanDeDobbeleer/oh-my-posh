@@ -55,11 +55,12 @@ jobs:
           cd website
           npm run wasm
           cd ..
-      - name: Render homepage terminal 🖥️
+      - name: Render homepage terminal and demos 🖥️
         run: |
           export PATH="$PWD/src/bin:$PATH"
           cd website
           npm run hero
+          npm run demos
           cd ..
       - name: Copy schema for MCP validator 📋
         run: |

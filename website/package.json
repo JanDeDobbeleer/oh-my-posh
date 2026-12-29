@@ -13,6 +13,7 @@
     "segment-previews": "node scripts/render-segment-previews.mjs",
     "wasm": "node scripts/build-wasm.mjs",
     "hero": "node scripts/render-hero.mjs",
+    "demos": "node scripts/render-demos.mjs",
     "clear": "docusaurus clear"
   },
   "dependencies": {

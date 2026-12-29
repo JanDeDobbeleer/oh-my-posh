@@ -12,6 +12,11 @@ Shows a visual gauge of context window usage and formatted cost/token informatio
 This segment integrates with [Claude Code's statusline functionality][claude-docs]
 to provide real-time session data in your prompt.
 
+import Terminal from "@site/src/components/Terminal";
+import claude from "@site/generated/demos/claude.json";
+
+<Terminal scenes={claude} />
+
 :::info Working directory
 
 `oh-my-posh claude` renders directory-aware segments — `path`, `git`, `project` and the language segments — and the

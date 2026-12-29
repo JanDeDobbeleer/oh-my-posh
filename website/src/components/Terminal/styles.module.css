@@ -1,7 +1,20 @@
 /* The terminal stays dark in both color modes: the prompts are rendered for this background. */
 .window {
+  --terminal-font-size: clamp(0.6rem, calc((100cqw - 3rem) / 43.7), 0.95rem);
+
+  container-type: inline-size;
   width: 100%;
+  /* 80 columns of 0.5455em each, plus the padding of the screen. */
+  max-width: calc(43.7 * 0.95rem + 3rem);
+  margin-bottom: var(--ifm-leading);
   color: #e0def4;
+}
+
+.fullWidth {
+  --terminal-font-size: clamp(0.7rem, 1.05vw, 1.2rem);
+
+  max-width: none;
+  margin-bottom: 0;
 }
 
 .titleBar {
@@ -13,6 +26,13 @@
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+.title {
+  padding: 0.75rem 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .scene {
@@ -62,11 +82,11 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  height: calc(10 * var(--terminal-line) + 3rem);
+  height: calc(var(--terminal-lines) * var(--terminal-line) + 3rem);
   padding: 1.5rem;
   overflow: hidden;
   font-family: "Victor Mono", monospace;
-  font-size: clamp(0.7rem, 1.05vw, 1.2rem);
+  font-size: var(--terminal-font-size);
   font-variant-ligatures: none;
   line-height: var(--terminal-line);
 }
@@ -82,7 +102,29 @@
   white-space: pre-wrap;
 }
 
+/* The rows of a prompt above the one you type on. The filler takes what its two blocks leave. */
+.row {
+  display: flex;
+  overflow: hidden;
+  height: var(--terminal-line);
+  white-space: nowrap;
+}
+
+.row > * {
+  flex: none;
+}
+
+.row > .fill {
+  flex: 1;
+  overflow: hidden;
+}
+
+.rowEnd {
+  margin-left: auto;
+}
+
 .output {
+  min-height: var(--terminal-line);
   color: #a5a8c0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -136,10 +178,15 @@
   animation: blink 1.1s steps(1, end) infinite;
 }
 
+/* Shells drop the right prompt when the command needs the room. The factor turns any shortage into
+   no width at all, and any room to spare into more than the prompt needs. */
 .right {
   position: absolute;
   top: 0;
   right: 0;
+  max-width: max(0px, (100cqw - 3rem - var(--line-width)) * 1000);
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 @keyframes blink {
@@ -148,8 +195,8 @@
   }
 }
 
-/* Shells drop the right prompt when the command needs the room. A tooltip and an agent's context
-   gauge are what their scenes are about, so they move to their own line instead. */
+/* A tooltip and an agent's context gauge are what their scenes are about, so on a small screen they
+   move to a line of their own instead of making room. */
 @media screen and (max-width: 768px) {
   .window :global(.omp-frame-controls) {
     display: none;
@@ -162,6 +209,7 @@
   .right.ownLine {
     display: block;
     position: static;
+    max-width: none;
     text-align: right;
   }
 }

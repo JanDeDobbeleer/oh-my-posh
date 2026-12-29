@@ -6,6 +6,8 @@ description: Change the end of the PowerShell prompt when a command is invalid.
 ---
 
 import Config from "@site/src/components/Config.js";
+import Terminal from "@site/src/components/Terminal";
+import lineError from "@site/generated/demos/line-error.json";
 
 :::info
 This feature only works in `powershell` for the time being.
@@ -16,6 +18,8 @@ Line error, when enabled, replaces the last part of the prompt when the text ent
 and one for when there's an error. As PSReadLine will rewrite the last part of
 your prompt with the value of either based on the line's context, you will need to make sure everything
 is compatible with your config as **these values are only set once** on shell start.
+
+<Terminal scenes={lineError} />
 
 There are two config settings you need to tweak:
 

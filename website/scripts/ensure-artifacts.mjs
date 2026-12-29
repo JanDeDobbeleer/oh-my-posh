@@ -53,19 +53,22 @@ const ARTIFACTS = [
     inputs: [SRC_DIR],
     needsCLI: false,
   },
+  // Both of these render through the wasm module, so they have to stay after it.
   {
-    // Renders through the wasm module, so it has to stay after it.
     name: 'homepage terminal',
     script: 'hero',
     output: [join(WEBSITE_DIR, 'generated', 'hero.json')],
+    inputs: [...sceneInputs(), join(__dirname, 'render-hero.mjs')],
+    needsCLI: true,
+  },
+  {
+    name: 'docs demos',
+    script: 'demos',
+    output: [join(WEBSITE_DIR, 'generated', 'demos')],
     inputs: [
-      SRC_DIR,
-      ...binaryInput(),
-      join(WEBSITE_DIR, 'static', 'omp.wasm'),
-      join(WEBSITE_DIR, 'font-metrics.mjs'),
-      TERMINAL_BACKGROUNDS,
-      join(WEBSITE_DIR, 'segment_data.json'),
-      ...['render-hero.mjs', 'hero-scenes.mjs', 'split-prompt.mjs'].map((script) => join(__dirname, script)),
+      ...sceneInputs(),
+      join(WEBSITE_DIR, 'docs', 'configuration'),
+      ...['render-demos.mjs', 'demo-scenes.mjs', 'docs-samples.mjs'].map((script) => join(__dirname, script)),
     ],
     needsCLI: true,
   },
@@ -91,6 +94,19 @@ function binaryInput() {
     : BIN;
 
   return existsSync(candidate) ? [candidate] : [];
+}
+
+function sceneInputs() {
+  return [
+    SRC_DIR,
+    ...binaryInput(),
+    join(REPO_DIR, 'themes'),
+    join(WEBSITE_DIR, 'static', 'omp.wasm'),
+    join(WEBSITE_DIR, 'font-metrics.mjs'),
+    TERMINAL_BACKGROUNDS,
+    join(WEBSITE_DIR, 'segment_data.json'),
+    ...['render-scenes.mjs', 'hero-scenes.mjs', 'split-prompt.mjs'].map((script) => join(__dirname, script)),
+  ];
 }
 
 function newestMtime(path) {

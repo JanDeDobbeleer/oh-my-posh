@@ -45,27 +45,47 @@ func TestArgocdGetConfigFromOpts(t *testing.T) {
 }
 
 func TestArgocdGetConfigPath(t *testing.T) {
-	configFile := path.Join(poshHome, ".config", "argocd", "config")
 	cases := []struct {
 		Case          string
 		Opts          string
+		ConfigDir     string
+		XDGConfigHome string
 		Expected      string
-		ExpectedError string
+		LegacyFolder  bool
 	}{
-		{Case: "without opts", Expected: configFile},
-		{Case: "with opts", Opts: "--config /etc/argocd/config", Expected: "/etc/argocd/config"},
+		{Case: "default", Expected: "/Users/posh/.config/argocd/config"},
+		{Case: "XDG_CONFIG_HOME", XDGConfigHome: "/xdg", Expected: "/xdg/argocd/config"},
+		{Case: "legacy folder", LegacyFolder: true, Expected: "/Users/posh/.argocd/config"},
+		{Case: "legacy folder wins over XDG_CONFIG_HOME", LegacyFolder: true, XDGConfigHome: "/xdg", Expected: "/Users/posh/.argocd/config"},
+		{
+			Case:          "ARGOCD_CONFIG_DIR wins over the other folders",
+			ConfigDir:     "/etc/argocd",
+			LegacyFolder:  true,
+			XDGConfigHome: "/xdg",
+			Expected:      "/etc/argocd/config",
+		},
+		{
+			Case:          "opts win over every folder",
+			Opts:          "--config /opts/argocd.yaml",
+			ConfigDir:     "/etc/argocd",
+			LegacyFolder:  true,
+			XDGConfigHome: "/xdg",
+			Expected:      "/opts/argocd.yaml",
+		},
 	}
 
 	for _, tc := range cases {
 		env := new(mock.Environment)
 		env.On("Home").Return(poshHome)
 		env.On("Getenv", argocdOptsEnv).Return(tc.Opts)
+		env.On("Getenv", "ARGOCD_CONFIG_DIR").Return(tc.ConfigDir)
+		env.On("Getenv", "XDG_CONFIG_HOME").Return(tc.XDGConfigHome)
+		env.On("HasFolder", path.Join(poshHome, ".argocd")).Return(tc.LegacyFolder)
 
-		argocd := &Argocd{
-			env:     env,
-			options: options.Map{},
-		}
-		assert.Equal(t, tc.Expected, argocd.getConfigPath())
+		argocd := &Argocd{}
+		argocd.Init(options.Map{}, env)
+
+		assert.Equal(t, tc.Expected, argocd.getConfigPath(), tc.Case)
 	}
 }
 
@@ -248,6 +268,9 @@ servers:
 		env := new(mock.Environment)
 		env.On("Home").Return(poshHome)
 		env.On("Getenv", argocdOptsEnv).Return(tc.Opts)
+		env.On("Getenv", "ARGOCD_CONFIG_DIR").Return("")
+		env.On("Getenv", "XDG_CONFIG_HOME").Return("")
+		env.On("HasFolder", path.Join(poshHome, ".argocd")).Return(false)
 		env.On("FileContent", configFile).Return(tc.Config)
 		env.On("Flags").Return(&runtime.Flags{})
 

@@ -1,5 +1,5 @@
 // The homepage terminal's script: what is typed, what it prints and the machine state each prompt
-// renders from. scripts/render-hero.mjs turns every state into the prompt oh-my-posh really draws.
+// renders from. scripts/render-scenes.mjs turns every state into the prompt oh-my-posh really draws.
 //
 // Each step is one prompt plus the command typed at it, so a command's effect (a dirty tree, an
 // exit code) belongs to the state of the step after it. A step without a command rests on its
@@ -9,7 +9,7 @@
 // `gauge` is how many of the five context blocks are left, a step's output is what the agent did to
 // reach that state, and a command is a request typed to the agent. A `picker` is a menu that is only
 // on screen during its own step.
-const GIT = {
+export const GIT = {
   clean: { status: '\u2261' },
   untracked: { status: '\u2261', working: '?1' },
   modified: { status: '\u2261', working: '~1' },
@@ -23,6 +23,7 @@ const GIT = {
 const THEMED = { folder: 'website', shell: 'zsh', git: GIT.modified };
 const MODELS = ['Sonnet 4.5', 'Opus 4.5', 'Haiku 4.5'];
 const [FIRST_MODEL, NEXT_MODEL] = MODELS;
+export const REQUEST = 'Limit how often a user can try to log in';
 const AGENT = { folder: 'api', model: NEXT_MODEL };
 
 function switchTheme(name) {
@@ -31,6 +32,20 @@ function switchTheme(name) {
 
 function pickModel(selected) {
   return { title: 'Select a new model', options: MODELS, selected };
+}
+
+// What every agent does with REQUEST, so the scenes that play one only differ in who does the work.
+export function agentWork(agent) {
+  return [
+    { state: { ...agent, git: GIT.clean, gauge: 4 }, output: [{ action: 'Read', target: 'auth/login.go', detail: '84 lines read' }] },
+    { state: { ...agent, git: GIT.clean, gauge: 3 }, output: [{ action: 'Read', target: 'auth/login_test.go', detail: '112 lines read' }] },
+    { state: { ...agent, git: GIT.modified, gauge: 3 }, output: [{ action: 'Edit', target: 'auth/login.go', detail: '+18 -2' }] },
+    { state: { ...agent, git: GIT.modifiedTwice, gauge: 2 }, output: [{ action: 'Edit', target: 'auth/login_test.go', detail: '+31' }] },
+    { state: { ...agent, git: GIT.modifiedTwice, gauge: 2 }, output: [{ action: 'Run', target: 'go test ./...', detail: 'passed' }] },
+    { state: { ...agent, git: GIT.modifiedTwice, gauge: 2 }, output: [{ target: 'A user can now try five times a minute. The tests pass.' }], command: 'Commit it' },
+    { state: { ...agent, git: GIT.ahead, gauge: 1 }, output: [{ action: 'Run', target: 'git commit -am "feat: limit login attempts"' }] },
+    { state: { ...agent, git: GIT.ahead, gauge: 1 }, output: [{ target: 'Committed to main.' }] },
+  ];
 }
 
 // The themes the homepage lets a visitor try on. Each has to draw its prompt on a single line.
@@ -105,15 +120,8 @@ export const SCENES = [
       { state: { ...AGENT, model: FIRST_MODEL, git: GIT.clean, gauge: 4 }, output: [{ action: 'GitHub Copilot CLI' }], command: '/model' },
       { state: { ...AGENT, model: FIRST_MODEL, git: GIT.clean, gauge: 4 }, picker: pickModel(FIRST_MODEL) },
       { state: { ...AGENT, model: FIRST_MODEL, git: GIT.clean, gauge: 4 }, picker: pickModel(NEXT_MODEL) },
-      { state: { ...AGENT, git: GIT.clean, gauge: 4 }, output: [{ target: `Model changed to ${NEXT_MODEL}.` }], command: 'Limit how often a user can try to log in' },
-      { state: { ...AGENT, git: GIT.clean, gauge: 4 }, output: [{ action: 'Read', target: 'auth/login.go', detail: '84 lines read' }] },
-      { state: { ...AGENT, git: GIT.clean, gauge: 3 }, output: [{ action: 'Read', target: 'auth/login_test.go', detail: '112 lines read' }] },
-      { state: { ...AGENT, git: GIT.modified, gauge: 3 }, output: [{ action: 'Edit', target: 'auth/login.go', detail: '+18 -2' }] },
-      { state: { ...AGENT, git: GIT.modifiedTwice, gauge: 2 }, output: [{ action: 'Edit', target: 'auth/login_test.go', detail: '+31' }] },
-      { state: { ...AGENT, git: GIT.modifiedTwice, gauge: 2 }, output: [{ action: 'Run', target: 'go test ./...', detail: 'passed' }] },
-      { state: { ...AGENT, git: GIT.modifiedTwice, gauge: 2 }, output: [{ target: 'A user can now try five times a minute. The tests pass.' }], command: 'Commit it' },
-      { state: { ...AGENT, git: GIT.ahead, gauge: 1 }, output: [{ action: 'Run', target: 'git commit -am "feat: limit login attempts"' }] },
-      { state: { ...AGENT, git: GIT.ahead, gauge: 1 }, output: [{ target: 'Committed to main.' }] },
+      { state: { ...AGENT, git: GIT.clean, gauge: 4 }, output: [{ target: `Model changed to ${NEXT_MODEL}.` }], command: REQUEST },
+      ...agentWork(AGENT),
     ],
   },
 ];

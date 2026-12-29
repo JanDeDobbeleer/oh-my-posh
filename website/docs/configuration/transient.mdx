@@ -8,6 +8,8 @@ description: Replace previous prompts with a simpler one to save screen space.
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
 import Config from "@site/src/components/Config.js";
+import Terminal from "@site/src/components/Terminal";
+import transient from "@site/generated/demos/transient.json";
 
 :::info
 This feature only works in `nu`, `fish`, `zsh`, `powershell` (`ConstrainedLanguage` mode unsupported), bash (with [ble.sh]) and `cmd` for the time being.
@@ -18,13 +20,10 @@ You can use go [text/template][go-text-template] templates extended with [sprig]
 All [template][templates] functionality is available, even reusing [cross segment template properties][cstp] from
 the previous primary prompt run.
 
-Typically, your prompt will simply leave the prompt on the screen when you execute a command (or press enter) like so:
+Typically, your shell leaves the full prompt on the screen when you execute a command (or press enter). With a
+transient prompt, it replaces that prompt with some other content for a cleaner console:
 
-![Before Transient](/img/transient-before.gif)
-
-By enabling Transient Prompt, you can replace the prompt with some other content for a cleaner console as shown here:
-
-![After Transient](/img/transient-after.gif)
+<Terminal scenes={transient} />
 
 :::tip
 In Zsh, enabling [`multiline_keepprompt`][secondary-prompt] on the secondary prompt keeps the full prompt in place while you type a multi-line command, so the transient prompt takes over once the whole command is submitted rather than on its first line.

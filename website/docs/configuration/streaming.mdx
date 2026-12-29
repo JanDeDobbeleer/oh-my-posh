@@ -8,6 +8,8 @@ description: Show the prompt right away and fill in slow segments when they are 
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
 import Config from "@site/src/components/Config.js";
+import Terminal from "@site/src/components/Terminal";
+import streaming from "@site/generated/demos/streaming.json";
 
 :::warning Beta Feature
 Streaming is a **beta feature** under active development. The behavior and configuration
@@ -17,6 +19,8 @@ may change in future releases.
 Streaming renders your prompt progressively instead of waiting for every segment to finish.
 The prompt is displayed immediately, slow segments show a placeholder, and the prompt updates
 in place as their data becomes available.
+
+<Terminal scenes={streaming} />
 
 In addition, streaming runs a single background `oh-my-posh serve` process per shell session
 which renders every prompt on request. This removes the process start per prompt (the largest

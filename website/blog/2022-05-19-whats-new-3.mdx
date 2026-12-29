@@ -11,9 +11,12 @@ tags: [weekly, ohmyposh]
 hide_table_of_contents: false
 ---
 
+import Terminal from "@site/src/components/Terminal";
+import accordion from "@site/generated/demos/accordion.json";
+
 So long, old friend!
 
-<!--truncate-->
+{/* truncate */}
 ## PowerShell module
 
 In the beginning, all we had was the [PowerShell Module][module]. It's the _origin of Oh My Posh_
@@ -65,7 +68,7 @@ without the need for user interaction apart from updating Oh My Posh.
 Ever wanted to have a `powerline` segment to display collapsed when disabled? Now you can!
 Use the `accordion` style to display a segment in a collapsible state.
 
-![Accordion prompt](/img/accordeon.png)
+<Terminal scenes={accordion} />
 
 ### Project
 

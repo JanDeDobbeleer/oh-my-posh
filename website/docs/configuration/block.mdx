@@ -8,6 +8,11 @@ description: Group segments, and choose where they go and how they are aligned.
 Let's take a closer look at what defines a block.
 
 import Config from "@site/src/components/Config.js";
+import Terminal from "@site/src/components/Terminal";
+import block from "@site/generated/demos/block.json";
+import filler from "@site/generated/demos/block-filler.json";
+import overflow from "@site/generated/demos/block-overflow.json";
+import restartCycle from "@site/generated/demos/block-restart-cycle.json";
 
 <Config
   data={{
@@ -45,6 +50,8 @@ Tells the engine what to do with the block. There are two options:
 - `rprompt` renders one or more segments aligned to the right of the cursor. Only one `rprompt` block is permitted.
   Supported on bash (with [ble.sh]), zsh, PowerShell, cmd, nu and fish.
 
+<Terminal scenes={block} />
+
 ### Newline
 
 Start the block on a new line - defaults to `false`. For `pwsh` and `cmd` this will not print a newline
@@ -77,6 +84,8 @@ to be repeated to this property. Add this property to the _right_ aligned block.
   }}
 />
 
+<Terminal scenes={filler} />
+
 Filler allows you to specify a template to tweak the text used as filler. This template behaves the same as
 Segment templates, however, fewer properties are available.
 
@@ -107,6 +116,8 @@ empty space when the right block is hidden or drawn on a newline due to overflow
 
 When the right aligned block is so long it will overflow the left aligned block, the engine will either
 break the block or hide it based on the setting. By default it is printed as is on the same line.
+
+<Terminal scenes={overflow} />
 
 ### Leading Diamond
 
@@ -153,6 +164,8 @@ color, regardless of how many segments the first line rendered.
     ],
   }}
 />
+
+<Terminal scenes={restartCycle} />
 
 ### Index
 

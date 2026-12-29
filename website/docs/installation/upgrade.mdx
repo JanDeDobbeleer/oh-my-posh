@@ -8,11 +8,15 @@ description: Get notified about new versions, upgrade automatically or do it by 
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
 import Config from "@site/src/components/Config.js";
+import Terminal from "@site/src/components/Terminal";
+import upgrade from "@site/generated/demos/upgrade.json";
 
 ## Configuration
 
 Oh My Posh can display the availability of an update, or auto update itself when
 enabled by adding the following to your configuration.
+
+<Terminal scenes={upgrade} />
 
 <Config
   data={{

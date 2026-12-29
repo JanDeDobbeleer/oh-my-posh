@@ -9,11 +9,12 @@ import (
 )
 
 // TestResolveChannel covers every form Run.BackgroundSource/ForegroundSource
-// can hold (see terminal.Run's doc comment): a #RRGGBB hex, an ansiColorCodes
-// name, "accent" (both resolved and unresolved), a plain numeric 256-palette
-// index (in range and out of range), "transparent", and empty — the one that
-// most often gets missed, since it means "keep whatever was already active"
-// rather than "no color", and must report ok=false to say so.
+// can hold (see terminal.Run's doc comment): a #RRGGBB hex, a darken/lighten
+// call, an ansiColorCodes name, "accent" (both resolved and unresolved), a
+// plain numeric 256-palette index (in range and out of range), "transparent",
+// and empty — the one that most often gets missed, since it means "keep
+// whatever was already active" rather than "no color", and must report
+// ok=false to say so.
 func TestResolveChannel(t *testing.T) {
 	accentFg := &color.RGB{R: 10, G: 20, B: 30}
 	accentBg := &color.RGB{R: 40, G: 50, B: 60}
@@ -41,6 +42,11 @@ func TestResolveChannel(t *testing.T) {
 		{Case: "hex 0x prefixed", Source: "#0xad99c0", Expected: &color.RGB{R: 0xAD, G: 0x99, B: 0xC0}, ExpectedOK: true},
 		{Case: "malformed hex non-numeric", Source: "#GGGGGG", ExpectedOK: false},
 		{Case: "malformed hex four digits", Source: "#FFFF", ExpectedOK: false},
+		{Case: "darken", Source: "darken(#808080, 100)", Expected: &color.RGB{R: 0, G: 0, B: 0}, ExpectedOK: true},
+		{Case: "darken by nothing", Source: "darken(#3465A4, 0)", Expected: &color.RGB{R: 0x34, G: 0x65, B: 0xA4}, ExpectedOK: true},
+		{Case: "lighten", Source: "lighten(#808080, 100)", Expected: &color.RGB{R: 255, G: 255, B: 255}, ExpectedOK: true},
+		{Case: "shade of a named color", Source: "darken(red, 20)", ExpectedOK: false},
+		{Case: "shade without a percentage", Source: "darken(#3465A4)", ExpectedOK: false},
 		{Case: "named color", Source: "red", Expected: &color.RGB{R: 222, G: 56, B: 43}, ExpectedOK: true},
 		{Case: "named color unknown", Source: "chartreuse", ExpectedOK: false},
 		{

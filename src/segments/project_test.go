@@ -498,6 +498,84 @@ func TestPackage(t *testing.T) {
 	}
 }
 
+func TestCargoWorkspaceVersion(t *testing.T) {
+	const (
+		manifest = "Cargo.toml"
+		member   = "[package]\nname = \"test\"\nversion.workspace = true\n"
+	)
+
+	root := filepath.Join("repo", manifest)
+	crates := filepath.Join("repo", "crates", manifest)
+
+	cases := []struct {
+		Files          map[string]string
+		Case           string
+		ExpectedString string
+	}{
+		{
+			Case:           "version from the workspace root",
+			ExpectedString: "\uf487 1.0.0 test",
+			Files: map[string]string{
+				manifest: member,
+				root:     "[workspace]\nmembers = [\"crates/*\"]\n\n[workspace.package]\nversion = \"1.0.0\"\n",
+			},
+		},
+		{
+			Case:           "inline table",
+			ExpectedString: "\uf487 1.0.0 test",
+			Files: map[string]string{
+				manifest: "[package]\nname = \"test\"\nversion = { workspace = true }\n",
+				root:     "[workspace.package]\nversion = \"1.0.0\"\n",
+			},
+		},
+		{
+			Case:           "parent package outside the workspace is skipped",
+			ExpectedString: "\uf487 1.0.0 test",
+			Files: map[string]string{
+				manifest: member,
+				crates:   "[package]\nname = \"other\"\nversion = \"2.0.0\"\n",
+				root:     "[workspace.package]\nversion = \"1.0.0\"\n",
+			},
+		},
+		{
+			Case:           "root package inherits from its own manifest",
+			ExpectedString: "\uf487 1.0.0 test",
+			Files: map[string]string{
+				manifest: member + "\n[workspace.package]\nversion = \"1.0.0\"\n",
+			},
+		},
+		{
+			Case:           "no workspace root",
+			ExpectedString: "test",
+			Files:          map[string]string{manifest: member},
+		},
+		{
+			Case:           "invalid workspace root",
+			ExpectedString: "test",
+			Files:          map[string]string{manifest: member, root: "["},
+		},
+	}
+
+	for _, tc := range cases {
+		env := new(mock.Environment)
+		env.On(hasFiles, manifest).Return(true)
+		env.On(hasFiles, testify_.Anything).Return(false)
+		env.On("Pwd").Return(filepath.Join("repo", "crates", "test"))
+
+		for file, content := range tc.Files {
+			env.On("HasFilesInDir", filepath.Dir(file), manifest).Return(true)
+			env.On("FileContent", file).Return(content)
+		}
+
+		env.On("HasFilesInDir", testify_.Anything, manifest).Return(false)
+
+		pkg := &Project{}
+		pkg.Init(options.Map{}, env)
+		assert.True(t, pkg.Enabled(), tc.Case)
+		assert.Equal(t, tc.ExpectedString, renderTemplate(env, pkg.Template(), pkg), tc.Case)
+	}
+}
+
 func TestDenoProjectUsesJsrMetadata(t *testing.T) {
 	env := new(mock.Environment)
 	env.On(hasFiles, "deno.json").Return(true)

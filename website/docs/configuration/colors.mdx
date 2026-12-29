@@ -6,6 +6,14 @@ description: Use hex, ANSI and palette colors, gradients and color templates.
 ---
 
 import Config from "@site/src/components/Config.js";
+import Terminal from "@site/src/components/Terminal";
+import gradients from "@site/generated/demos/gradients.json";
+import shades from "@site/generated/demos/shades.json";
+import colorTemplates from "@site/generated/demos/color-templates.json";
+import overrides from "@site/generated/demos/color-overrides.json";
+import palette from "@site/generated/demos/palette.json";
+import palettes from "@site/generated/demos/palettes.json";
+import cycle from "@site/generated/demos/cycle.json";
 
 ## Standard colors
 
@@ -43,6 +51,8 @@ more comma-separated stops:
     foreground: "linear-gradient(#FF0000, #0000FF)",
   }}
 />
+
+<Terminal scenes={gradients} />
 
 The stops are spread evenly across the segment's visible text and interpolated per character cell.
 Each stop can be a hex color or a [Palette reference][palette] (`p:name`), so gradients work with
@@ -144,6 +154,8 @@ Anywhere a **Standard color** is expected, you can instead use `darken(color, pe
   }}
 />
 
+<Terminal scenes={shades} />
+
 `percent` runs from `0` to `100` and sets how far to travel toward black or white. `0` leaves the
 color unchanged, `100` reaches near-black or near-white. The shift happens in the same HCL color
 space `dark-gradient` and `light-gradient` use, which holds the hue exact instead of muddying it.
@@ -201,6 +213,8 @@ one that returns a non-empty string. So, when the contents of `.Profile` contain
 returns `#FFA400` and that's the color that will be used. If it contains `jan`, it returns `#f1184c`. When none of the
 templates returns a value, the foreground value `#ffffff` is used as a fallback value.
 
+<Terminal scenes={colorTemplates} />
+
 ## Color overrides
 
 You have the ability to override the foreground and/or background color for text in any property that accepts it.
@@ -232,6 +246,8 @@ To change _only_ the background color, just omit the first color from the above 
     template: "<,#FFFFFF>┏[</>",
   }}
 />
+
+<Terminal scenes={overrides} />
 
 ## Palette
 
@@ -298,6 +314,8 @@ _Palette reference_ format is `p:<palette key>`. Take a look at the [Git][git] s
     ],
   }}
 />
+
+<Terminal scenes={palette} />
 
 Having all of the colors defined in one place allows you to import existing color configurations (usually with slight
 tweaking to adhere to the format), easily change colors of multiple segments at once, and have a more
@@ -391,6 +409,8 @@ you could also add `frappe` as the default `palette`, given that one is used as 
 the `template` resolves to. In case no match is available and no `palette` is defined, it will also fallback to `transparent`
 for any palette color reference in templates/colors.
 
+<Terminal scenes={palettes} />
+
 If you want to avoid color duplication, you can use palettes in combination with the `palette` property. This way you can define
 a color once and reuse it in multiple palettes. For example:
 
@@ -449,6 +469,10 @@ cycle always gets precedence over everything else.
     ],
   }}
 />
+
+A segment that disappears hands its colors to the next one:
+
+<Terminal scenes={cycle} />
 
 [hexcolors]: https://htmlcolorcodes.com/color-chart/material-design-color-chart/
 [ansicolors]: https://htmlcolorcodes.com/color-chart/material-design-color-chart/

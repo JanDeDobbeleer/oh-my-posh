@@ -6,6 +6,8 @@ description: Change the prompt PowerShell shows while you debug a script.
 ---
 
 import Config from "@site/src/components/Config.js";
+import Terminal from "@site/src/components/Terminal";
+import debugPrompt from "@site/generated/demos/debug-prompt.json";
 
 :::info
 This feature only works in `powershell` for the time being.
@@ -13,6 +15,8 @@ This feature only works in `powershell` for the time being.
 
 The debug prompt is displayed when you debug a script from the command line or Visual Studio Code.
 The default is `[DBG]: `.
+
+<Terminal scenes={debugPrompt} />
 
 You can use go [text/template][go-text-template] [templates][templates] extended with [sprig][sprig] to enrich the text.
 Environment variables are available, just like the [`console_title_template`][console-title] functionality.

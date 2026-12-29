@@ -156,6 +156,8 @@ For example, the following is a valid `--config` flag:
 | `shell_name` | `object` | text replacement mapping for shell names. This modifies the `.Shell` global property. |
 
 import Config from "@site/src/components/Config.js";
+import Terminal from "@site/src/components/Terminal";
+import maps from "@site/generated/demos/maps.json";
 
 <Config
   data={{
@@ -170,6 +172,8 @@ import Config from "@site/src/components/Config.js";
     }
   }}
 />
+
+<Terminal scenes={maps} />
 
 ### Terminal features
 

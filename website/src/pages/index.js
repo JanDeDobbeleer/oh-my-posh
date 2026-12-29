@@ -2,9 +2,10 @@ import Link from "@docusaurus/Link";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import Layout from "@theme/Layout";
 import Head from "@docusaurus/Head";
-import HomeTerminal from "../components/HomeTerminal";
+import hero from "../../generated/hero.json";
 import InstallPicker from "../components/InstallPicker";
 import SegmentCarousel from "../components/SegmentCarousel";
+import Terminal from "../components/Terminal";
 import ThemePicker from "../components/ThemePicker";
 import styles from "./styles.module.css";
 
@@ -66,7 +67,7 @@ function Home() {
               Oh My Posh is the most customizable and fastest prompt engine for any shell. Free and open source.
             </p>
           </div>
-          <HomeTerminal />
+          <Terminal scenes={hero.scenes} fullWidth />
           <div className={styles.install}>
             <Link className="omp-button" to="/docs">Get started</Link>
             <InstallPicker />

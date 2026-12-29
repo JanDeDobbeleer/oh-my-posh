@@ -8,6 +8,10 @@ description: Change the text a segment displays, using its properties and Go tem
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
 import Config from "@site/src/components/Config.js";
+import Terminal from "@site/src/components/Terminal";
+import decoration from "@site/generated/demos/template-decoration.json";
+import segments from "@site/generated/demos/template-segments.json";
+import variables from "@site/generated/demos/template-variables.json";
 
 Every segment has a `template` property to tweak the text that is displayed.
 Under the hood, this uses go's [text/template][go-text-template] feature extended with [sprig][sprig] and
@@ -174,6 +178,8 @@ $env.SET_POSHCONTEXT = {
   }}
 />
 
+<Terminal scenes={variables} />
+
 ## Template logic
 
 | Template                                                             | Description                                                                                                                                                                                                                                                                                                     |
@@ -229,6 +235,8 @@ do so like this:
       " {{ if .Segments.Git.UpstreamGone }}\ueb05{{ else if gt .Code 0 }}\uf00d{{ else }}\uf00c{{ end }} ",
   }}
 />
+
+<Terminal scenes={segments} />
 
 :::caution
 For this to work, the segment you refer to needs to be in your config. The above example won't work if
@@ -296,6 +304,8 @@ You can make use of the following syntax to decorate text:
 | `<r>reversed</r>`      | `reversed` as reversed text           |
 
 This can be used in templates and icons/text inside your config.
+
+<Terminal scenes={decoration} />
 
 [terminal-list-hyperlinks]: https://gist.github.com/egmontkob/eb114294efbcd5adb1944c9f3cb5feda
 [go-text-template]: https://pkg.go.dev/text/template

@@ -6,6 +6,10 @@ description: Show one piece of information, styled the way you want it.
 ---
 
 import Config from "@site/src/components/Config.js";
+import Terminal from "@site/src/components/Terminal";
+import styles from "@site/generated/demos/segment-styles.json";
+import folders from "@site/generated/demos/segment-folders.json";
+import hide from "@site/generated/demos/segment-hide.json";
 
 A segment is a part of the prompt with a certain context. There are different types available out-of-the-box, if you're
 looking for what's included, feel free to skip this part and browse through the [segments][segments]. Keep reading to
@@ -77,6 +81,8 @@ by your shell, so use this at your own risk.
 Style defines how a prompt is rendered. Looking at the most prompt
 themes out there, we identified 4 types. All of these require a different configuration and depending on the look
 you want to achieve you might need to understand/use them all.
+
+<Terminal scenes={styles} />
 
 ### Powerline
 
@@ -199,6 +205,10 @@ You can also combine these properties:
   }}
 />
 
+With both on the git segment, it shows up in every project but the secret one:
+
+<Terminal scenes={folders} />
+
 :::info
 
 - Oh My Posh will accept both `/` and `\` as path separators for a folder and will match regardless of which
@@ -218,6 +228,8 @@ The index of the segment in the configuration. This is used to [override] a spec
 This is a 1-based index, so the first segment has an index of `1`.
 
 ## Hiding segments
+
+<Terminal scenes={hide} />
 
 ### Conditionally
 

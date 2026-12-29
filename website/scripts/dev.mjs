@@ -10,7 +10,8 @@
 //    every save into a single render.
 //  - Editing export_themes.mjs, font-metrics.mjs or segment_data.json - anything that can change
 //    every theme's render, not just one - falls back to a full `npm run themes`.
-//  - Editing the homepage terminal's scenes re-renders them (`npm run hero`).
+//  - Editing the homepage terminal's scenes re-renders them (`npm run hero`), and so does editing the
+//    demos' scenes or a sample on a page under docs/configuration (`npm run demos`).
 //  - Editing a Go source file under src/ rebuilds the website's generated artifacts (`node
 //    scripts/ensure-artifacts.mjs`), so a renderer change shows up in both the theme gallery and
 //    the in-browser studio without restarting anything.
@@ -219,10 +220,20 @@ const sharedWatcher = chokidar.watch(
 
 sharedWatcher.on('all', () => scheduleSharedWork('themes', fullThemesRegen));
 
-const HERO_SCRIPTS = ['render-hero.mjs', 'hero-scenes.mjs', 'split-prompt.mjs'].map((script) => join(__dirname, script));
+const SCENE_SCRIPTS = ['render-scenes.mjs', 'hero-scenes.mjs', 'split-prompt.mjs'];
+const HERO_SCRIPTS = [...SCENE_SCRIPTS, 'render-hero.mjs'].map((script) => join(__dirname, script));
 const heroWatcher = chokidar.watch(HERO_SCRIPTS, { ignoreInitial: true, ...POLLING_OPTIONS });
 
 heroWatcher.on('all', () => scheduleSharedWork('hero', () => runNpmScript('hero')));
+
+// The demos render the samples on these pages.
+const DEMO_SOURCES = [
+  ...[...SCENE_SCRIPTS, 'render-demos.mjs', 'demo-scenes.mjs', 'docs-samples.mjs'].map((script) => join(__dirname, script)),
+  join(WEBSITE_DIR, 'docs', 'configuration'),
+];
+const demoWatcher = chokidar.watch(DEMO_SOURCES, { ignoreInitial: true, ...POLLING_OPTIONS });
+
+demoWatcher.on('all', () => scheduleSharedWork('demos', () => runNpmScript('demos')));
 
 const wasmWatcher = chokidar.watch([join(SRC_DIR, '**/*.go'), join(SRC_DIR, 'go.mod'), join(SRC_DIR, 'go.sum')], {
   ignored: '**/*_test.go',
@@ -287,6 +298,7 @@ function shutdown(signal) {
   themesWatcher.close();
   sharedWatcher.close();
   heroWatcher.close();
+  demoWatcher.close();
   wasmWatcher.close();
   docusaurus.kill(signal);
 }
@@ -298,6 +310,7 @@ docusaurus.on('exit', (code, signal) => {
   themesWatcher.close();
   sharedWatcher.close();
   heroWatcher.close();
+  demoWatcher.close();
   wasmWatcher.close();
 
   if (shuttingDown) {

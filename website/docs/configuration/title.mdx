@@ -6,6 +6,8 @@ description: Set the title of your terminal window or tab.
 ---
 
 import Config from "@site/src/components/Config.js";
+import Terminal from "@site/src/components/Terminal";
+import title from "@site/generated/demos/title.json";
 
 <Config
   data={{
@@ -13,6 +15,8 @@ import Config from "@site/src/components/Config.js";
       "{{.Folder}}{{if .Root}} :: root{{end}} :: {{.Shell}}",
   }}
 />
+
+<Terminal scenes={title} />
 
 ## Console Title Template
 

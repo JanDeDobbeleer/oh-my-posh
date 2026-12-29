@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { splitPrompt } from './split-prompt.mjs';
+import { promptText, splitPrompt, splitRows } from './split-prompt.mjs';
 
 const METRICS = { FONT_FAMILY: 'Mono', LINE_HEIGHT: 2 };
 const CHROME = '<rect class="omp-window" x="0" y="0" width="400" height="90"/>' +
@@ -52,4 +52,26 @@ test('a prompt that cannot be placed on one line is rejected', () => {
   for (const { name, svg, error } of cases) {
     assert.throws(() => splitPrompt(svg, METRICS), error, name);
   }
+});
+
+test('the rows above the cursor split into a left block, a filler and a right block', () => {
+  const dots = Array.from({ length: 12 }, (_, index) => text('.', 50 + index * 10, 18)).join('');
+  const cases = [
+    { name: 'one block', row: text('left', 10, 18), left: ['left'], fill: null, right: null },
+    { name: 'two blocks', row: text('left', 10, 18) + text(' '.repeat(12), 50, 18) + text('right', 170, 18), left: ['left'], fill: null, right: ['right'] },
+    { name: 'a filler', row: text('left', 10, 18) + dots + text('right', 170, 18), left: ['left'], fill: Array(12).fill('.'), right: ['right'] },
+  ];
+
+  for (const { name, row, left, fill, right } of cases) {
+    const result = splitRows(`<svg>${CHROME}${row}${text('input', 10)}${text('_', 60)}</svg>`, METRICS);
+
+    assert.deepEqual(result.above.map((part) => [part.left, part.fill, part.right].map(labels)), [[left, fill, right]], name);
+    assert.deepEqual(labels(result.left), ['input'], name);
+  }
+});
+
+test('the text of a prompt leaves out the window, the cursor and the watermark', () => {
+  const svg = `<svg>${CHROME}${text('zsh in ', 10)}${text('website', 80)}${text('_', 150)}${text('ohmyposh.dev', 10, 114)}</svg>`;
+
+  assert.equal(promptText(svg), 'zsh in website');
 });

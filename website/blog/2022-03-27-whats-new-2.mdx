@@ -11,9 +11,12 @@ tags: [weekly, ohmyposh]
 hide_table_of_contents: false
 ---
 
+import Terminal from "@site/src/components/Terminal";
+import transientColor from "@site/generated/demos/transient-color.json";
+
 Wouldn't have imagined doing part two in a week's time, but here we are again!
 
-<!--truncate-->
+{/* truncate */}
 ## Features
 
 ### CLI interface (also #2)
@@ -88,7 +91,7 @@ as that wasn't possible just yet. Say no more, we now have a [transient prompt][
 
 Which produces the following result:
 
-![Terminal](../static/img/transient-color.png)
+<Terminal scenes={transientColor} />
 
 ### Config version 2
 

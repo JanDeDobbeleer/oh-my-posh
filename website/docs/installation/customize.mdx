@@ -7,11 +7,15 @@ description: Load a theme or your own configuration instead of the default one.
 
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
+import Terminal from "@site/src/components/Terminal";
+import themes from "@site/generated/demos/customize.json";
 
 The standard initialization sets Oh My Posh' default, built-in theme.
 
 To set a new configuration or theme you need to change the `--config` option of the `oh-my-posh init <shell>`
 line in your `profile` or `.<shell>rc` script (see [shell][shell]).
+
+<Terminal scenes={themes} />
 
 These are the three possible values the `--config` flag can handle:
 

@@ -5,12 +5,17 @@ sidebar_label: Tooltips
 description: Show a segment on the right while you type a certain command.
 ---
 
+import Config from "@site/src/components/Config.js";
+import Terminal from "@site/src/components/Terminal";
+import tooltipAction from "@site/generated/demos/tooltip-action.json";
+import tooltips from "@site/generated/demos/tooltips.json";
+
 :::info
 Due to limitations (or not having found a way just yet), this feature only works in `fish`, `zsh`, `powershell`
 (`ConstrainedLanguage` mode unsupported) and `cmd` (as of [Clink][clink] v1.2.46+) for the time being.
 :::
 
-![Tooltip Demo](/img/posh-tooltip.gif)
+<Terminal scenes={tooltips} />
 
 Tooltips are segments that are rendered as a right-aligned prompt while you're typing certain keywords.
 They behave similarly to the other segments when it comes to how and when they are shown so you can tweak
@@ -21,8 +26,6 @@ the segment should be rendered.
 ## Configuration
 
 You need to extend or create a custom theme with your tooltips. For example:
-
-import Config from "@site/src/components/Config.js";
 
 <Config
   data={{
@@ -125,6 +128,8 @@ You can do this by setting the `tooltips_action` property in your configuration.
 - `replace`: Replaces the current rprompt with the tooltips. This is the default behavior.
 - `extend`: Appends the tooltips to the current rprompt.
 - `prepend`: Prepends the tooltips to the current rprompt.
+
+<Terminal scenes={tooltipAction} />
 
 You can set this property in your configuration like so:
 

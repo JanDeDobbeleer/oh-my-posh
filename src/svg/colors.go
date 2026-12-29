@@ -11,8 +11,8 @@ import (
 // an RGB value, given the run's own captured RGB (set only for a gradient
 // cell — see terminal.Run's doc comment, populated from color.GradientCellsRGB
 // rather than inverted from an SGR escape) and the run's pre-ToAnsi source
-// form (a #RRGGBB hex, an ansiColorCodes name, "accent", a 0-255 palette
-// index, "transparent", or empty).
+// form (a #RRGGBB hex, a darken/lighten call, an ansiColorCodes name,
+// "accent", a 0-255 palette index, "transparent", or empty).
 //
 // The bool return reports whether the source actually resolved to something.
 // False means color.Defaults.ToAnsi's failure path: nothing was emitted (an
@@ -43,6 +43,10 @@ func resolveChannel(source color.Ansi, rgb *color.RGB, isBackground bool, opts *
 
 	if strings.HasPrefix(value, "#") {
 		return hexToRGB(value)
+	}
+
+	if hex, ok := source.ShadeHex(); ok {
+		return hexToRGB(hex)
 	}
 
 	if rgb, ok := namedRGB(value, isBackground, opts); ok {

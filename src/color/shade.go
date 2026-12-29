@@ -77,6 +77,17 @@ func (c Ansi) ShadeArgs() (dir shadeDirection, inner Ansi, percent float64, ok b
 	return dir, Ansi(innerPart), pct, true
 }
 
+// ShadeHex resolves a darken/lighten call to the hex color it paints, for a caller that needs
+// the color itself instead of the escape sequence Defaults.ToAnsi turns it into.
+func (c Ansi) ShadeHex() (string, bool) {
+	dir, inner, percent, ok := c.ShadeArgs()
+	if !ok {
+		return "", false
+	}
+
+	return shadeHex(inner, dir, percent)
+}
+
 // withShadeCall rebuilds a darken/lighten call from its parts, so a palette reference in
 // the color argument can be resolved to a concrete color before Defaults.ToAnsi sees it.
 func withShadeCall(dir shadeDirection, inner Ansi, percent float64) Ansi {

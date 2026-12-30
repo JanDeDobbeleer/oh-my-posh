@@ -41,10 +41,10 @@ that yields a value, in this order:
 3. the `required_version` declared in `versions.tf` or `main.tf`
 4. the `terraform_version` stored in `terraform.tfstate`
 
-The tenv sources let the segment show the pinned version even when you don't use
-`main.tf` / `versions.tf`. The environment variable and version file are only
-used to read the version; a project file (a `.terraform` folder or one of the
-files above) is still required for the segment to activate.
+The segment activates in a directory with a `.terraform` folder or a file matching
+`*.tf`, `*.tfplan` or `*.tfstate`. When the template references `.Version`, the
+tenv version file alone also activates the segment. The environment variable alone
+does not.
 
 ## Template ([info][templates])
 

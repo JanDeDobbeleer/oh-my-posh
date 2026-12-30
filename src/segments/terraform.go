@@ -40,11 +40,11 @@ type TerraformBlock struct {
 // so the two can never diverge.
 func (tf *Terraform) contextConditions(fetchVersion bool) (folders, globs []string) {
 	folders = []string{".terraform"}
-	globs = []string{".tf", ".tfplan", ".tfstate"}
+	globs = []string{"*.tf", "*.tfplan", "*.tfstate"}
 
 	if fetchVersion {
 		_, tenvVersionFile := tf.tenvSources()
-		globs = append(globs, "versions.tf", "main.tf", "terraform.tfstate", tenvVersionFile)
+		globs = append(globs, tenvVersionFile)
 	}
 
 	return folders, globs

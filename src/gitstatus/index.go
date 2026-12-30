@@ -22,6 +22,7 @@ const (
 	modeSymlink = 0o120000
 	modeGitlink = 0o160000
 
+	flagAssumeValid  = 0x8000
 	flagExtended     = 0x4000
 	flagStageMask    = 0x3000
 	flagNameMask     = 0x0fff
@@ -46,6 +47,7 @@ type indexEntry struct {
 	Stage        uint8
 	SkipWorktree bool
 	IntentToAdd  bool
+	AssumeValid  bool
 }
 
 // cacheTree is the root record of the TREE extension. Entries < 0 marks it
@@ -107,6 +109,7 @@ func decodeEntries(data []byte, version, count uint32, idx *gitIndex) ([]byte, e
 
 		flags := binary.BigEndian.Uint16(data[60:62])
 		e.Stage = uint8(flags & flagStageMask >> 12)
+		e.AssumeValid = flags&flagAssumeValid != 0
 		nameLen := int(flags & flagNameMask)
 
 		consumed := indexEntryHeaderLen

@@ -38,6 +38,7 @@ func TestLoadParity(t *testing.T) {
 		{Name: "ahead, branch name with #", Setup: setupAheadHashBranch},
 		{Name: "unborn branch", Setup: setupUnborn},
 		{Name: "intent to add", Setup: setupIntentToAdd},
+		{Name: "assume unchanged", Setup: setupAssumeUnchanged},
 		{Name: "tracked file replaced by directory", Setup: setupFileToDir},
 		{Name: "tracked directory replaced by file", Setup: setupDirToFile},
 		{Name: "index.skipHash zero trailer", Setup: setupSkipHash},
@@ -580,6 +581,20 @@ func setupIntentToAdd(t *testing.T, dir string) {
 
 	writeFile(t, dir, "intent.txt", "new content\n")
 	runGit(t, dir, "add", "-N", "intent.txt")
+}
+
+func setupAssumeUnchanged(t *testing.T, dir string) {
+	writeFile(t, dir, "modified.txt", "base\n")
+	writeFile(t, dir, "deleted.txt", "base\n")
+	runGit(t, dir, "add", ".")
+	runGit(t, dir, "commit", "-q", "-m", "base")
+
+	writeFile(t, dir, "staged.txt", "staged\n")
+	runGit(t, dir, "add", "staged.txt")
+	runGit(t, dir, "update-index", "--assume-unchanged", "modified.txt", "deleted.txt", "staged.txt")
+
+	writeFile(t, dir, "modified.txt", "modified\n")
+	require.NoError(t, os.Remove(filepath.Join(dir, "deleted.txt")))
 }
 
 // --- test infrastructure -----------------------------------------------

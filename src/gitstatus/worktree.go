@@ -119,7 +119,7 @@ func scanWorktree(opts Options, idx *gitIndex, indexModTime time.Time, untracked
 	if statInWalk {
 		for _, p := range s.sortedPaths {
 			ref := s.entries[p]
-			if !ref.seen && !ref.entry.SkipWorktree {
+			if !ref.seen && !ref.entry.skipWorktreeCheck() {
 				result.Working.Deleted++
 			}
 		}
@@ -150,8 +150,12 @@ func (s *scanner) statTrackedEntries() {
 	}
 }
 
+func (e *indexEntry) skipWorktreeCheck() bool {
+	return e.SkipWorktree || e.AssumeValid
+}
+
 func (s *scanner) statEntry(e *indexEntry) {
-	if e.SkipWorktree {
+	if e.skipWorktreeCheck() {
 		return
 	}
 
@@ -355,7 +359,7 @@ func (s *scanner) walkCompare(dir, name string, ref *indexEntryRef, de os.DirEnt
 	ref.seen = true
 	e := ref.entry
 
-	if e.SkipWorktree {
+	if e.skipWorktreeCheck() {
 		return
 	}
 

@@ -244,7 +244,7 @@ func TestDirHasVisibleFile(t *testing.T) {
 				require.NoError(t, os.WriteFile(path, []byte(content), 0o644))
 			}
 
-			assert.Equal(t, tc.Expected, dirHasVisibleFile(dir, "tool", nil))
+			assert.Equal(t, tc.Expected, dirHasVisibleFile(dir, "tool", nil, false))
 		})
 	}
 }

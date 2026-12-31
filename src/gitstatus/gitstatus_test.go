@@ -60,6 +60,14 @@ func TestLoadParity(t *testing.T) {
 		{Name: "repository in a tracked directory, untracked mode all", Setup: setupRepoInTrackedDir, UntrackedMode: "all"},
 		{Name: "directories with a broken .git", Setup: setupBrokenGitDirs},
 		{Name: "directories with a broken .git, untracked mode all", Setup: setupBrokenGitDirs, UntrackedMode: "all"},
+		{Name: "ignore patterns in another case, core.ignorecase true", Setup: setupIgnoreCase("true")},
+		{Name: "ignore patterns in another case, core.ignorecase true, untracked mode all", Setup: setupIgnoreCase("true"), UntrackedMode: "all"},
+		{Name: "ignore patterns in another case, core.ignorecase false", Setup: setupIgnoreCase("false")},
+		{Name: "ignore patterns in another case, core.ignorecase false, untracked mode all", Setup: setupIgnoreCase("false"), UntrackedMode: "all"},
+		{Name: "core.ignorecase true, single letter in brackets", Setup: setupIgnoreCasePattern("*.py[COD]", "a.pyc")},
+		{Name: "core.ignorecase true, negated single letter in brackets", Setup: setupIgnoreCasePattern("[^Q]y.bin", "qy.bin")},
+		{Name: "core.ignorecase true, range negated with an exclamation mark", Setup: setupIgnoreCasePattern("[!A-Z]*.txt", "notes.txt")},
+		{Name: "core.ignorecase true, range up to a non-ASCII letter", Setup: setupIgnoreCasePattern("[A-é]*.txt", "notes.txt")},
 	}
 
 	// Every case runs under both stat strategies: the in-walk comparison
@@ -682,6 +690,55 @@ func setupAssumeUnchanged(t *testing.T, dir string) {
 
 	writeFile(t, dir, "modified.txt", "modified\n")
 	require.NoError(t, os.Remove(filepath.Join(dir, "deleted.txt")))
+}
+
+// setupIgnoreCase covers every source of ignore patterns, each with a pattern
+// whose case differs from the path on disk.
+func setupIgnoreCase(ignoreCase string) func(t *testing.T, dir string) {
+	return func(t *testing.T, dir string) {
+		runGit(t, dir, "config", "core.ignorecase", ignoreCase)
+		runGit(t, dir, "config", "core.excludesFile", filepath.Join(dir, "excludes"))
+
+		writeFile(t, dir, "excludes", "*.TMP\n")
+		writeFile(t, dir, ".git/info/exclude", "Local.txt\n")
+		writeFile(t, dir, ".gitignore", "Build/\n*.LOG\n!KEEP.log\n[A-C]x.bin\nSrc/Out/*.o\né.txt\n"+
+			"[A-z]z.bin\n[0-Z]w.bin\n\\Zoo.txt\n")
+		writeFile(t, dir, "src/Lib/.gitignore", "/Gen\n")
+		writeFile(t, dir, "src/Lib/lib.go", "package lib\n")
+		runGit(t, dir, "add", ".")
+		runGit(t, dir, "commit", "-q", "-m", "base")
+
+		writeFile(t, dir, "build/app", "x\n")
+		writeFile(t, dir, "debug.log", "x\n")
+		writeFile(t, dir, "keep.log", "x\n")
+		writeFile(t, dir, "scratch.tmp", "x\n")
+		writeFile(t, dir, "LOCAL.txt", "x\n")
+		writeFile(t, dir, "bx.bin", "x\n")
+		writeFile(t, dir, "dx.bin", "x\n")
+		writeFile(t, dir, "É.txt", "git folds ASCII letters only\n")
+		writeFile(t, dir, "src/out/a.o", "x\n")
+		writeFile(t, dir, "src/out/a.c", "x\n")
+		writeFile(t, dir, "src/Lib/gen/a.go", "x\n")
+		writeFile(t, dir, "logs/run.log", "x\n")
+		writeFile(t, dir, "logs/old/run.log", "x\n")
+		writeFile(t, dir, "trace/run.LOG", "x\n")
+		for _, name := range []string{"_z.bin", "bz.bin", "_w.bin", "bw.bin", "zoo.txt"} {
+			writeFile(t, dir, name, "x\n")
+		}
+	}
+}
+
+// setupIgnoreCasePattern pairs one pattern with one file: parity compares
+// counts, so two wrong matches in one repository can cancel each other out.
+func setupIgnoreCasePattern(pattern, file string) func(t *testing.T, dir string) {
+	return func(t *testing.T, dir string) {
+		runGit(t, dir, "config", "core.ignorecase", "true")
+		writeFile(t, dir, ".gitignore", pattern+"\n")
+		runGit(t, dir, "add", ".")
+		runGit(t, dir, "commit", "-q", "-m", "base")
+
+		writeFile(t, dir, file, "x\n")
+	}
 }
 
 // --- test infrastructure -----------------------------------------------

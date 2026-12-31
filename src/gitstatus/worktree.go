@@ -57,11 +57,12 @@ type scanner struct {
 	deleted          atomic.Int64
 	caseInsensitive  bool
 	fileMode         bool
+	ignoreCase       bool
 }
 
 // scanWorktree compares every tracked entry against the on-disk state and
 // collects untracked files/directories, filling in result.Working.
-func scanWorktree(opts Options, idx *gitIndex, indexModTime time.Time, untrackedMode string, fileMode bool, basePatterns []gitignore.Pattern, result *Result) {
+func scanWorktree(opts Options, idx *gitIndex, indexModTime time.Time, untrackedMode string, fileMode, ignoreCase bool, basePatterns []gitignore.Pattern, result *Result) {
 	s := &scanner{
 		entries:       make(map[string]*indexEntryRef, len(idx.Entries)),
 		unmerged:      map[string]bool{},
@@ -70,6 +71,7 @@ func scanWorktree(opts Options, idx *gitIndex, indexModTime time.Time, untracked
 		repoRoot:      opts.RepoRoot,
 		indexModTime:  indexModTime,
 		fileMode:      fileMode,
+		ignoreCase:    ignoreCase,
 		// Case-insensitive filesystems can report a tracked path back with
 		// different casing than the index stores, which would otherwise look
 		// like an untracked file paired with a deleted one.
@@ -298,7 +300,7 @@ func (s *scanner) walk(dir, rel string, patterns []gitignore.Pattern) {
 		return
 	}
 
-	if ps := readIgnoreFile(filepath.Join(dir, ".gitignore"), splitDomain(rel)); ps != nil {
+	if ps := readIgnoreFile(filepath.Join(dir, ".gitignore"), rel, s.ignoreCase); ps != nil {
 		// Full-capacity reslice: appending copies into a new backing
 		// array instead of sharing one with sibling goroutines.
 		patterns = append(slices.Clip(patterns), ps...)
@@ -306,7 +308,7 @@ func (s *scanner) walk(dir, rel string, patterns []gitignore.Pattern) {
 
 	matcher := gitignore.NewMatcher(patterns)
 	match := func(childRel string, isDir bool) bool {
-		return matcher.Match(strings.Split(childRel, "/"), isDir)
+		return matcher.Match(splitPath(childRel, s.ignoreCase), isDir)
 	}
 
 	for _, de := range des {
@@ -407,7 +409,7 @@ func (s *scanner) walkDir(dir, name, childRel string, patterns []gitignore.Patte
 
 	// collapse to one untracked entry iff the directory is a repository or
 	// contains at least one non-ignored file.
-	if dirHasVisibleFile(filepath.Join(dir, name), childRel, patterns) {
+	if dirHasVisibleFile(filepath.Join(dir, name), childRel, patterns, s.ignoreCase) {
 		s.untracked.Add(1)
 	}
 }

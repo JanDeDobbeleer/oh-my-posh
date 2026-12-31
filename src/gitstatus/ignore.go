@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/go-git/go-git/v5/plumbing/format/gitignore"
 
@@ -16,16 +17,16 @@ import (
 // the resolved global excludes file, then CommonGitDir/info/exclude. The
 // matcher lets later patterns win, and git ranks info/exclude above
 // core.excludesFile.
-func loadBasePatterns(opts Options, cfg *ini.File) []gitignore.Pattern {
+func loadBasePatterns(opts Options, cfg *ini.File, ignoreCase bool) []gitignore.Pattern {
 	var patterns []gitignore.Pattern
 
 	if global := resolveGlobalExcludesFile(cfg); global != "" {
-		if ps := readIgnoreFile(global, nil); ps != nil {
+		if ps := readIgnoreFile(global, "", ignoreCase); ps != nil {
 			patterns = append(patterns, ps...)
 		}
 	}
 
-	if ps := readIgnoreFile(filepath.Join(opts.CommonGitDir, "info", "exclude"), nil); ps != nil {
+	if ps := readIgnoreFile(filepath.Join(opts.CommonGitDir, "info", "exclude"), "", ignoreCase); ps != nil {
 		patterns = append(patterns, ps...)
 	}
 
@@ -98,23 +99,122 @@ func expandHome(p string) string {
 	return p
 }
 
-// splitDomain turns a walk-relative directory path into the domain slice
-// gitignore.ParsePattern expects, so patterns from a nested .gitignore only
-// match beneath that directory.
-func splitDomain(rel string) []string {
+// splitPath turns a walk-relative path into the slice the gitignore package
+// expects, both for the path to match and for the domain that keeps the
+// patterns of a nested .gitignore beneath its directory.
+func splitPath(rel string, ignoreCase bool) []string {
 	if rel == "" {
 		return nil
+	}
+	if ignoreCase {
+		rel = lowerASCII(rel)
 	}
 	return strings.Split(rel, "/")
 }
 
+// lowerASCII folds only ASCII letters, like git does for core.ignorecase.
+func lowerASCII(s string) string {
+	var b []byte
+	for i := range len(s) {
+		if s[i] < 'A' || s[i] > 'Z' {
+			continue
+		}
+		if b == nil {
+			b = []byte(s)
+		}
+		b[i] += 'a' - 'A'
+	}
+	if b == nil {
+		return s
+	}
+	return string(b)
+}
+
+// foldPattern rewrites a pattern to match lowercased paths the way git does
+// with core.ignorecase. git compares an escaped letter and a single letter in
+// brackets as written, and tries a bracket range against both cases.
+func foldPattern(pattern string) string {
+	var out strings.Builder
+	for i := 0; i < len(pattern); {
+		size := 1
+		switch pattern[i] {
+		case '\\':
+			size = charSize(pattern[i:])
+			out.WriteString(pattern[i : i+size])
+		case '[':
+			size = foldBrackets(&out, pattern[i:])
+		default:
+			out.WriteString(lowerASCII(pattern[i : i+1]))
+		}
+		i += size
+	}
+	return out.String()
+}
+
+// foldBrackets writes the bracket expression at the start of s, adding the
+// lowercase counterpart of every range that covers uppercase letters. It
+// returns the length of the expression. A leading ! becomes ^, the only
+// negation filepath.Match knows: as a literal it would turn the added
+// lowercase range into a match for the letters git excludes.
+func foldBrackets(out *strings.Builder, s string) int {
+	i := 1
+	out.WriteByte('[')
+	if i < len(s) && (s[i] == '!' || s[i] == '^') {
+		out.WriteByte('^')
+		i++
+	}
+
+	for first := true; i < len(s); first = false {
+		if s[i] == ']' && !first {
+			out.WriteByte(']')
+			return i + 1
+		}
+
+		start := i
+		i += charSize(s[i:])
+		low := s[i-1]
+		if i+1 >= len(s) || s[i] != '-' || s[i+1] == ']' {
+			out.WriteString(s[start:i])
+			continue
+		}
+
+		i++
+		i += charSize(s[i:])
+		out.WriteString(s[start:i])
+
+		// the range ends in the middle of a multi-byte character, and adding
+		// to it here would split that character
+		if s[i-1] >= utf8.RuneSelf {
+			continue
+		}
+
+		low, high := max(low, 'A'), min(s[i-1], 'Z')
+		if low <= high {
+			out.WriteString(lowerASCII(string([]byte{low, '-', high})))
+		}
+	}
+
+	return i
+}
+
+// charSize returns the length of the first byte of s with its escape, if any.
+func charSize(s string) int {
+	if s[0] == '\\' && len(s) > 1 {
+		return 2
+	}
+	return 1
+}
+
 // readIgnoreFile parses a gitignore-format file, returning nil when the file
 // doesn't exist (a common, non-error case for every source in the chain).
-func readIgnoreFile(path string, domain []string) []gitignore.Pattern {
+// With ignoreCase the patterns only match paths split with ignoreCase too.
+func readIgnoreFile(path, rel string, ignoreCase bool) []gitignore.Pattern {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil
 	}
+
+	domain := splitPath(rel, ignoreCase)
 
 	// git skips a leading byte order mark, which some Windows editors write
 	content := strings.TrimPrefix(string(data), "\uFEFF")
@@ -124,6 +224,9 @@ func readIgnoreFile(path string, domain []string) []gitignore.Pattern {
 		line = strings.TrimRight(line, "\r")
 		if strings.TrimSpace(line) == "" || strings.HasPrefix(line, "#") {
 			continue
+		}
+		if ignoreCase {
+			line = foldPattern(line)
 		}
 		out = append(out, gitignore.ParsePattern(line, domain))
 	}
@@ -137,12 +240,12 @@ func readIgnoreFile(path string, domain []string) []gitignore.Pattern {
 // as a single untracked entry. Nested .gitignore files are layered like in
 // the worktree walk, so a directory that ignores itself counts as empty. A
 // nested repository always counts, whatever it contains.
-func dirHasVisibleFile(dir, rel string, patterns []gitignore.Pattern) bool {
+func dirHasVisibleFile(dir, rel string, patterns []gitignore.Pattern, ignoreCase bool) bool {
 	if isNestedRepo(dir) {
 		return true
 	}
 
-	if ps := readIgnoreFile(filepath.Join(dir, ".gitignore"), splitDomain(rel)); ps != nil {
+	if ps := readIgnoreFile(filepath.Join(dir, ".gitignore"), rel, ignoreCase); ps != nil {
 		patterns = append(slices.Clip(patterns), ps...)
 	}
 
@@ -159,12 +262,12 @@ func dirHasVisibleFile(dir, rel string, patterns []gitignore.Pattern) bool {
 
 		childRel := rel + "/" + de.Name()
 		isDir := de.IsDir()
-		if matcher.Match(strings.Split(childRel, "/"), isDir) {
+		if matcher.Match(splitPath(childRel, ignoreCase), isDir) {
 			continue
 		}
 
 		if isDir {
-			if dirHasVisibleFile(filepath.Join(dir, de.Name()), childRel, patterns) {
+			if dirHasVisibleFile(filepath.Join(dir, de.Name()), childRel, patterns, ignoreCase) {
 				return true
 			}
 			continue

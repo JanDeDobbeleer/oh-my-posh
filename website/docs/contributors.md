@@ -566,6 +566,7 @@ Thanks goes to these wonderful people ([emoji key][acek]):
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/farisbasha"><img src="https://avatars.githubusercontent.com/u/72191505?v=4&size=100" width="100px" height="100px" alt="Faris Basha TM"/><br /><sub><b>Faris Basha TM</b></sub></a><br /><a href="https://github.com/JanDeDobbeleer/oh-my-posh/commits?author=farisbasha" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/PettingFishV"><img src="https://avatars.githubusercontent.com/u/28420288?v=4&size=100" width="100px" height="100px" alt="VI"/><br /><sub><b>VI</b></sub></a><br /><a href="https://github.com/JanDeDobbeleer/oh-my-posh/commits?author=PettingFishV" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/omarmohelal"><img src="https://avatars.githubusercontent.com/u/122343362?v=4&size=100" width="100px" height="100px" alt="Omar Mohamad"/><br /><sub><b>Omar Mohamad</b></sub></a><br /><a href="https://github.com/JanDeDobbeleer/oh-my-posh/commits?author=omarmohelal" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/baimocn"><img src="https://avatars.githubusercontent.com/u/268815273?v=4&size=100" width="100px" height="100px" alt="baimo"/><br /><sub><b>baimo</b></sub></a><br /><a href="https://github.com/JanDeDobbeleer/oh-my-posh/commits?author=baimocn" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>

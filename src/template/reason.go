@@ -1,8 +1,33 @@
 package template
 
-import "strconv"
+import (
+	"slices"
+	"strconv"
+
+	"github.com/jandedobbeleer/oh-my-posh/src/runtime"
+)
+
+var bsdSystems = []string{runtime.DARWIN, runtime.FREEBSD}
+
+// macOS and FreeBSD number these signals differently from Linux
+var bsdSignals = map[int]string{
+	128 + 7:  "SIGEMT",
+	128 + 10: "SIGBUS",
+	128 + 12: "SIGSYS",
+	128 + 16: "SIGURG",
+	128 + 17: "SIGSTOP",
+	128 + 18: "SIGTSTP",
+	128 + 19: "SIGCONT",
+	128 + 20: "SIGCHLD",
+	128 + 30: "SIGUSR1",
+	128 + 31: "SIGUSR2",
+}
 
 func GetReasonFromStatus(code int) string { //nolint: gocyclo
+	if name, ok := bsdSignals[code]; ok && slices.Contains(bsdSystems, env.GOOS()) {
+		return name
+	}
+
 	switch code {
 	case 1:
 		return "ERROR"

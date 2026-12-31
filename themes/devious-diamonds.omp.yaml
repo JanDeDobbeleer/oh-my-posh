@@ -61,7 +61,7 @@ blocks:
         powerline_symbol: 
         background: lightBlue
         foreground: black
-        template: " ﴃ Subscription {{ .Name }} ({{ if .EnvironmentName | contains \"AzureCloud\" }}{{ \"Global\" }}{{ else }}{{ .EnvironmentName }}{{ end }}) "
+        template: " 󰠅 Subscription {{ .Name }} ({{ if .EnvironmentName | contains \"AzureCloud\" }}{{ \"Global\" }}{{ else }}{{ .EnvironmentName }}{{ end }}) "
       - type: azfunc
         style: powerline
         powerline_symbol: 
@@ -69,7 +69,7 @@ blocks:
         foreground: black
         options:
           display_mode: files
-        template: " ﴃ {{ if .Error }}{{ .Error }}{{ else }}{{ .Full }}{{ end }} "
+        template: " 󰠅 {{ if .Error }}{{ .Error }}{{ else }}{{ .Full }}{{ end }} "
       - type: go
         style: powerline
         powerline_symbol: 

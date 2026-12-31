@@ -101,7 +101,7 @@
           "type": "go",
           "style": "plain",
           "foreground": "p:light-sky-blue",
-          "template": "\uFCD1 {{ .Full}}"
+          "template": "\uDB81\uDFD3 {{ .Full}}"
         }
       ],
       "type": "prompt"

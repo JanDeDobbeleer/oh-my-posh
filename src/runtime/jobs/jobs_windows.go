@@ -18,10 +18,11 @@ import (
 )
 
 var (
-	jobsMu      sync.Mutex
-	jobs        = map[uint64]windows.Handle{}
-	processesMu sync.Mutex
-	processes   = map[uint64]map[int]struct{}{}
+	jobsMu                  sync.Mutex
+	jobs                    = map[uint64]windows.Handle{}
+	processesMu             sync.Mutex
+	processes               = map[uint64]map[int]struct{}{}
+	setInformationJobObject = windows.SetInformationJobObject
 )
 
 // Sets JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE so closing/terminating the job kills all assigned processes.
@@ -45,8 +46,9 @@ func CreateJobForGoroutine(label string) error {
 	info.BasicLimitInformation.LimitFlags = windows.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
 
 	size := uint32(unsafe.Sizeof(info))
-	if _, err := windows.SetInformationJobObject(job, windows.JobObjectExtendedLimitInformation, uintptr(unsafe.Pointer(&info)), size); err != nil {
+	if _, err := setInformationJobObject(job, windows.JobObjectExtendedLimitInformation, uintptr(unsafe.Pointer(&info)), size); err != nil {
 		_ = windows.CloseHandle(job)
+		return err
 	}
 
 	jobsMu.Lock()

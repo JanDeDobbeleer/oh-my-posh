@@ -572,6 +572,7 @@ Thanks goes to these wonderful people ([emoji key][acek]):
     </tr>
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="https://yuzeli.ca/"><img src="https://avatars.githubusercontent.com/u/54650418?v=4&size=100" width="100px" height="100px" alt="Jerry Yuze Li"/><br /><sub><b>Jerry Yuze Li</b></sub></a><br /><a href="https://github.com/JanDeDobbeleer/oh-my-posh/commits?author=fireheartjerry" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="http://miti99.com"><img src="https://avatars.githubusercontent.com/u/39063457?v=4&size=100" width="100px" height="100px" alt="Tien Nguyen Minh"/><br /><sub><b>Tien Nguyen Minh</b></sub></a><br /><a href="https://github.com/JanDeDobbeleer/oh-my-posh/commits?author=tiennm99" title="Code">💻</a> <a href="https://github.com/JanDeDobbeleer/oh-my-posh/commits?author=tiennm99" title="Documentation">📖</a></td>
     </tr>
   </tbody>
 </table>

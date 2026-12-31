@@ -570,6 +570,9 @@ Thanks goes to these wonderful people ([emoji key][acek]):
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/DreamsOfImran"><img src="https://avatars.githubusercontent.com/u/26878764?v=4&size=100" width="100px" height="100px" alt="Imran Basha"/><br /><sub><b>Imran Basha</b></sub></a><br /><a href="https://github.com/JanDeDobbeleer/oh-my-posh/commits?author=DreamsOfImran" title="Code">💻</a> <a href="https://github.com/JanDeDobbeleer/oh-my-posh/commits?author=DreamsOfImran" title="Documentation">📖</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/wenayy"><img src="https://avatars.githubusercontent.com/u/178035525?v=4&size=100" width="100px" height="100px" alt="vinay"/><br /><sub><b>vinay</b></sub></a><br /><a href="https://github.com/JanDeDobbeleer/oh-my-posh/commits?author=wenayy" title="Code">💻</a> <a href="https://github.com/JanDeDobbeleer/oh-my-posh/commits?author=wenayy" title="Documentation">📖</a></td>
     </tr>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://yuzeli.ca/"><img src="https://avatars.githubusercontent.com/u/54650418?v=4&size=100" width="100px" height="100px" alt="Jerry Yuze Li"/><br /><sub><b>Jerry Yuze Li</b></sub></a><br /><a href="https://github.com/JanDeDobbeleer/oh-my-posh/commits?author=fireheartjerry" title="Code">💻</a></td>
+    </tr>
   </tbody>
 </table>
 

@@ -99,8 +99,9 @@ func Load(opts Options) (*Result, error) {
 		return nil, err
 	}
 
-	basePatterns := loadBasePatterns(opts, cfg)
-	scanWorktree(opts, idx, indexModTime, untrackedMode, trustExecutableBit(cfg), basePatterns, result)
+	ignoreCase := ignoresCase(cfg)
+	basePatterns := loadBasePatterns(opts, cfg, ignoreCase)
+	scanWorktree(opts, idx, indexModTime, untrackedMode, trustExecutableBit(cfg), ignoreCase, basePatterns, result)
 
 	if err := diffStaging(store, idx, headHash, headOK, result); err != nil {
 		return nil, err

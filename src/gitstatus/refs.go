@@ -251,3 +251,9 @@ func trustExecutableBit(cfg *ini.File) bool {
 
 	return strings.EqualFold(v, "true")
 }
+
+// ignoresCase reports whether ignore patterns match regardless of case.
+// git init sets core.ignorecase on a case-insensitive filesystem.
+func ignoresCase(cfg *ini.File) bool {
+	return cfg != nil && strings.EqualFold(cfg.Section("core").Key("ignorecase").String(), "true")
+}

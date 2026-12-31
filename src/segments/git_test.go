@@ -2510,11 +2510,8 @@ func TestPushStatusAheadAndBehind(t *testing.T) {
 	}
 }
 
-// TestSetStatusNative builds a real temp repo with the git CLI (skipped when
-// git isn't on PATH), then asserts setStatusNative populates the same
-// fields as the existing exec+porcelain path for that exact repo. The
-// porcelain text fed to the exec path is captured from a real `git status`
-// call, so both sides are exercised against genuine, non-trivial repo state.
+// TestSetStatusNative asserts the native engine and the git command agree on the status of a
+// real checkout, whichever spelling of its root the git command needs.
 func TestSetStatusNative(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not found on PATH")
@@ -2525,63 +2522,159 @@ func TestSetStatusNative(t *testing.T) {
 	t.Setenv("USERPROFILE", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 
-	dir := t.TempDir()
-	runRealGit(t, dir, "init", "-q", "-b", "main", ".")
-	runRealGit(t, dir, "config", "user.email", "test@example.com")
-	runRealGit(t, dir, "config", "user.name", "Test")
-	runRealGit(t, dir, "config", "core.autocrlf", "false")
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
 
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.txt"), []byte("a\n"), 0o644))
-	runRealGit(t, dir, "add", ".")
-	runRealGit(t, dir, "commit", "-q", "-m", "init")
+	base = filepath.ToSlash(base)
+	repo := base + "/repo"
+	linked := base + "/linked"
+	super := base + "/super"
+	submodule := super + "/module"
 
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.txt"), []byte("changed\n"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "untracked.txt"), []byte("u\n"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "staged-add.txt"), []byte("new\n"), 0o644))
-	runRealGit(t, dir, "add", "staged-add.txt")
+	runRealGit(t, base, "init", "-q", "-b", "main", repo)
+	runRealGit(t, repo, "config", "user.email", "test@example.com")
+	runRealGit(t, repo, "config", "user.name", "Test")
+	runRealGit(t, repo, "config", "core.autocrlf", "false")
+	require.NoError(t, os.WriteFile(filepath.Join(repo, "a.txt"), []byte("a\n"), 0o644))
+	runRealGit(t, repo, "add", ".")
+	runRealGit(t, repo, "commit", "-q", "-m", "init")
+	runRealGit(t, repo, "worktree", "add", "-q", linked)
+	runRealGit(t, base, "init", "-q", "-b", "main", super)
+	runRealGit(t, super, "-c", "protocol.file.allow=always", "submodule", "--quiet", "add", repo, "module")
 
-	worktreeGitDir := realGitPath(t, dir, "--git-dir")
-	commonGitDir := realGitPath(t, dir, "--git-common-dir")
-	repoRoot := realGitPath(t, dir, "--show-toplevel")
+	for _, root := range []string{repo, linked, submodule} {
+		require.NoError(t, os.WriteFile(filepath.Join(root, "a.txt"), []byte("changed\n"), 0o644))
+		require.NoError(t, os.WriteFile(filepath.Join(root, "untracked.txt"), []byte("u\n"), 0o644))
+		require.NoError(t, os.WriteFile(filepath.Join(root, "staged-add.txt"), []byte("new\n"), 0o644))
+		runRealGit(t, root, "add", "staged-add.txt")
+	}
 
-	// Capture the exact porcelain text a real `git status` produces for this
-	// repo, then feed it through the existing exec parsing path via the
-	// mock environment, following the mocking pattern the other setStatus
-	// tests already use.
-	porcelain := runRealGit(t, dir, "status", "-unormal", "--branch", "--porcelain=2")
+	linkedGitDir := realGitPath(t, linked, "--git-dir")
+	linkedFiles := []string{linked + "/.git", filepath.Join(linkedGitDir, "gitdir")}
+	moduleGitDir := filepath.ToSlash(realGitPath(t, submodule, "--git-dir"))
 
-	env := new(mock.Environment)
-	env.MockGitCommand(repoRoot, porcelain, "status", "-unormal", "--branch", "--porcelain=2")
+	cases := []struct {
+		Case string
+		Root string
+		// GitRoot is the root the git command has to be pointed at.
+		GitRoot string
+		Command string
+		// WindowsPath is the answer to the one Windows conversion discovery makes.
+		WindowsPath string
+		// LinuxPaths are the answers to the Linux conversions discovery makes, in order.
+		LinuxPaths      []string
+		Files           []string
+		IsWslSharedPath bool
+	}{
+		{Case: "repository", Root: repo, GitRoot: repo, Command: GITCOMMAND},
+		{Case: "linked worktree", Root: linked, GitRoot: linked + "/", Command: GITCOMMAND, Files: linkedFiles},
+		{
+			Case:    "submodule",
+			Root:    submodule,
+			GitRoot: moduleGitDir,
+			Command: GITCOMMAND,
+			Files:   []string{submodule + "/.git", moduleGitDir + "/config"},
+		},
+		{
+			Case:            "repository on a WSL shared drive",
+			Root:            repo,
+			GitRoot:         "C:/repo",
+			Command:         "git.exe",
+			WindowsPath:     "C:/repo/.git",
+			IsWslSharedPath: true,
+		},
+		{
+			Case:            "linked worktree on a WSL shared drive",
+			Root:            linked,
+			GitRoot:         "C:/linked/",
+			Command:         "git.exe",
+			WindowsPath:     "C:/linked/",
+			LinuxPaths:      []string{linkedGitDir, linked},
+			Files:           linkedFiles,
+			IsWslSharedPath: true,
+		},
+		{
+			Case:            "repository on a WSL shared drive with the native fallback",
+			Root:            repo,
+			GitRoot:         repo,
+			Command:         GITCOMMAND,
+			IsWslSharedPath: true,
+		},
+	}
 
-	gExec := &Git{command: GITCOMMAND, repoRootDir: repoRoot}
-	gExec.Init(options.Map{}, env)
-	gExec.setStatus()
+	for _, tc := range cases {
+		t.Run(tc.Case, func(t *testing.T) {
+			gitInfo, err := os.Stat(tc.Root + "/.git")
+			require.NoError(t, err)
 
-	// A bare mock.Environment (no expectations configured) means any
-	// accidental exec fallback would either panic on an unmet expectation
-	// or, since Scm.command is unset here, silently return empty output —
-	// either way the sanity check below would catch it.
-	gNative := &Git{
-		mainSCMDir:  worktreeGitDir,
-		scmDir:      commonGitDir,
-		repoRootDir: repoRoot}
-	gNative.Init(options.Map{NativeStatus: true}, new(mock.Environment))
-	gNative.setStatus()
+			fileInfo := &runtime.FileInfo{
+				ParentFolder: tc.Root,
+				Path:         tc.Root + "/.git",
+				IsDir:        gitInfo.IsDir(),
+			}
 
-	// sanity: make sure this scenario actually exercises non-trivial status
-	// before comparing, so a broken fixture (or a silent fallback) can't
-	// pass by both sides being all-zero.
-	require.True(t, gNative.Working.Modified > 0 && gNative.Working.Untracked > 0 && gNative.Staging.Added > 0)
+			// Path conversions spawn wslpath, so each one is mocked exactly as often as
+			// discovery needs it: an extra call panics.
+			discover := func(native bool) (*Git, *mock.Environment) {
+				env := new(mock.Environment)
+				env.On("GOOS").Return("")
+				env.On("InWSLSharedDrive").Return(tc.IsWslSharedPath)
+				env.On("HasCommand", tc.Command).Return(true)
+				env.On("HasCommand", testify_.Anything).Return(false)
+				env.On("HasParentFilePath", ".git", true).Return(fileInfo, nil)
 
-	assert.Equal(t, gExec.Working, gNative.Working)
-	assert.Equal(t, gExec.Staging, gNative.Staging)
-	assert.Equal(t, gExec.Hash, gNative.Hash)
-	assert.Equal(t, gExec.ShortHash, gNative.ShortHash)
-	assert.Equal(t, gExec.Ref, gNative.Ref)
-	assert.Equal(t, gExec.Upstream, gNative.Upstream)
-	assert.Equal(t, gExec.Ahead, gNative.Ahead)
-	assert.Equal(t, gExec.Behind, gNative.Behind)
-	assert.Equal(t, gExec.UpstreamGone, gNative.UpstreamGone)
+				for _, file := range tc.Files {
+					content, err := os.ReadFile(file)
+					require.NoError(t, err)
+					env.On("FileContent", file).Return(string(content))
+				}
+
+				for _, linuxPath := range tc.LinuxPaths {
+					env.On("ConvertToLinuxPath").Return(linuxPath).Once()
+				}
+
+				if tc.WindowsPath != "" {
+					env.On("ConvertToWindowsPath", testify_.Anything).Return(tc.WindowsPath).Once()
+				}
+
+				g := &Git{}
+				g.Init(options.Map{NativeStatus: native, NativeFallback: true}, env)
+				g.SetReferencedFields(template.RefSet{Fields: []string{workingField}, Analyzable: true})
+				require.True(t, g.shouldDisplay())
+
+				return g, env
+			}
+
+			porcelain := runRealGit(t, tc.Root, "status", "-unormal", "--branch", "--porcelain=2")
+
+			gExec, env := discover(false)
+			env.On("RunCommand", tc.Command, []string{
+				"-C", tc.GitRoot,
+				"--no-optional-locks",
+				"-c", "core.quotepath=false",
+				"-c", "color.status=false",
+				"status", "-unormal", "--branch", "--porcelain=2",
+			}).Return(porcelain, nil)
+			gExec.setStatus()
+
+			// RunCommand is not mocked here, so falling back to the git command panics.
+			gNative, _ := discover(true)
+			gNative.setStatus()
+
+			// a broken fixture can't pass by both sides being all-zero
+			require.True(t, gExec.Working.Modified > 0 && gExec.Working.Untracked > 0 && gExec.Staging.Added > 0)
+
+			assert.Equal(t, gExec.Working, gNative.Working)
+			assert.Equal(t, gExec.Staging, gNative.Staging)
+			assert.Equal(t, gExec.Hash, gNative.Hash)
+			assert.Equal(t, gExec.ShortHash, gNative.ShortHash)
+			assert.Equal(t, gExec.Ref, gNative.Ref)
+			assert.Equal(t, gExec.Upstream, gNative.Upstream)
+			assert.Equal(t, gExec.Ahead, gNative.Ahead)
+			assert.Equal(t, gExec.Behind, gNative.Behind)
+			assert.Equal(t, gExec.UpstreamGone, gNative.UpstreamGone)
+		})
+	}
 }
 
 func realGit(dir string, args ...string) (string, error) {

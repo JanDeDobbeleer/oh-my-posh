@@ -157,7 +157,6 @@ type Git struct {
 	Ref            string
 	RawUpstreamURL string
 	mainWorktree   string
-	worktreeRoot   string
 	BranchStatus   template.Markup
 	ShortHash      string
 	Scm
@@ -459,11 +458,11 @@ func (g *Git) shouldDisplay() bool {
 
 func (g *Git) isRepo(gitdir *runtime.FileInfo) bool {
 	g.setDir(gitdir.Path)
-	g.worktreeRoot = gitdir.ParentFolder
 
 	if !gitdir.IsDir {
 		if g.hasWorktree(gitdir) {
 			g.repoRootDir = g.convertToWindowsPath(g.repoRootDir)
+			g.worktreeRoot = gitdir.ParentFolder
 			return true
 		}
 
@@ -474,6 +473,7 @@ func (g *Git) isRepo(gitdir *runtime.FileInfo) bool {
 	g.scmDir = gitdir.Path
 	// convert the worktree file path to a windows one when in a WSL shared folder
 	g.repoRootDir = strings.TrimSuffix(g.convertToWindowsPath(gitdir.Path), "/.git")
+	g.worktreeRoot = gitdir.ParentFolder
 	return true
 }
 
@@ -1057,10 +1057,8 @@ func (g *Git) setStatusNative() bool {
 	opts := gitstatus.Options{
 		WorktreeGitDir: g.mainSCMDir,
 		CommonGitDir:   g.scmDir,
-		// repoRootDir is what git -C needs, which this process can't always walk: it's a
-		// Windows path on a WSL shared drive and the git dir in a submodule.
-		RepoRoot:      g.worktreeRoot,
-		UntrackedMode: strings.TrimPrefix(g.getUntrackedFilesMode(), "-u"),
+		RepoRoot:       g.worktreeRoot,
+		UntrackedMode:  strings.TrimPrefix(g.getUntrackedFilesMode(), "-u"),
 	}
 
 	result, err := gitstatus.Load(opts)

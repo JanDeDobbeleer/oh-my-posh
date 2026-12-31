@@ -93,6 +93,7 @@ func (s *Svn) shouldDisplay() bool {
 		s.scmDir = Svndir.Path
 		// convert the worktree file path to a windows one when in a WSL shared folder
 		s.repoRootDir = strings.TrimSuffix(s.convertToWindowsPath(Svndir.Path), "/.svn")
+		s.worktreeRoot = Svndir.ParentFolder
 		return true
 	}
 

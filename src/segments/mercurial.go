@@ -99,6 +99,7 @@ func (hg *Mercurial) shouldDisplay() bool {
 	hg.scmDir = hgdir.Path
 	// convert the worktree file path to a windows one when in a WSL shared folder
 	hg.repoRootDir = strings.TrimSuffix(hg.convertToWindowsPath(hgdir.Path), "/.hg")
+	hg.worktreeRoot = hgdir.ParentFolder
 	return true
 }
 

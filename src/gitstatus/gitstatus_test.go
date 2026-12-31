@@ -50,6 +50,15 @@ func TestLoadParity(t *testing.T) {
 		{Name: "conflict in fresh subdirectory", Setup: setupConflictInSubdir},
 		{Name: "working mode change", Setup: setupWorkingModeChange},
 		{Name: "working mode change, core.fileMode false", Setup: setupWorkingModeChangeFileModeOff},
+		{Name: "nested repositories", Setup: setupNestedRepos},
+		{Name: "nested repositories, untracked mode all", Setup: setupNestedRepos, UntrackedMode: "all"},
+		{Name: "nested repositories, untracked mode no", Setup: setupNestedRepos, UntrackedMode: "no"},
+		{Name: "linked worktree in the repository", Setup: setupInnerWorktree},
+		{Name: "linked worktree in the repository, untracked mode all", Setup: setupInnerWorktree, UntrackedMode: "all"},
+		{Name: "repository in a tracked directory", Setup: setupRepoInTrackedDir},
+		{Name: "repository in a tracked directory, untracked mode all", Setup: setupRepoInTrackedDir, UntrackedMode: "all"},
+		{Name: "directories with a broken .git", Setup: setupBrokenGitDirs},
+		{Name: "directories with a broken .git, untracked mode all", Setup: setupBrokenGitDirs, UntrackedMode: "all"},
 	}
 
 	// Every case runs under both stat strategies: the in-walk comparison
@@ -491,6 +500,64 @@ func setupWorkingModeChange(t *testing.T, dir string) {
 func setupWorkingModeChangeFileModeOff(t *testing.T, dir string) {
 	setupWorkingModeChange(t, dir)
 	runGit(t, dir, "config", "core.fileMode", "false")
+}
+
+// setupNestedRepos creates repositories git reports as one untracked entry
+// each, without looking at their files or ignore rules.
+func setupNestedRepos(t *testing.T, dir string) {
+	writeFile(t, dir, ".gitignore", "ignored/\n")
+	runGit(t, dir, "add", ".")
+	runGit(t, dir, "commit", "-q", "-m", "base")
+
+	for _, name := range []string{"empty", "files", "ignores-itself", "ignored", "parent/child"} {
+		runGit(t, dir, "init", "-q", name)
+	}
+	writeFile(t, dir, "files/one.txt", "1\n")
+	writeFile(t, dir, "files/two.txt", "2\n")
+	writeFile(t, dir, "ignores-itself/.gitignore", "*\n")
+	writeFile(t, dir, "ignored/one.txt", "1\n")
+	writeFile(t, dir, "parent/one.txt", "1\n")
+
+	runGit(t, dir, "init", "-q", "detached")
+	writeFile(t, dir, "detached/.git/HEAD", strings.Repeat("a", 40)+"\n")
+	writeFile(t, dir, "detached/one.txt", "1\n")
+	writeFile(t, dir, "detached/two.txt", "2\n")
+}
+
+func setupInnerWorktree(t *testing.T, dir string) {
+	writeFile(t, dir, "one.txt", "1\n")
+	writeFile(t, dir, "two.txt", "2\n")
+	runGit(t, dir, "add", ".")
+	runGit(t, dir, "commit", "-q", "-m", "base")
+
+	runGit(t, dir, "worktree", "add", "-q", "-b", "feature", "worktrees/feature")
+}
+
+func setupRepoInTrackedDir(t *testing.T, dir string) {
+	writeFile(t, dir, "vendor/tracked.txt", "tracked\n")
+	runGit(t, dir, "add", ".")
+	runGit(t, dir, "commit", "-q", "-m", "base")
+
+	runGit(t, dir, "init", "-q", "vendor")
+	writeFile(t, dir, "vendor/untracked.txt", "u\n")
+}
+
+// setupBrokenGitDirs creates directories whose .git leads nowhere: git hides
+// that .git but reports the files next to it.
+func setupBrokenGitDirs(t *testing.T, dir string) {
+	setupClean(t, dir)
+
+	writeFile(t, dir, "stale-worktree/.git", "gitdir: ../missing\n")
+	writeFile(t, dir, "stale-worktree/one.txt", "1\n")
+	writeFile(t, dir, "stale-worktree/two.txt", "2\n")
+	writeFile(t, dir, "only-git-file/.git", "gitdir: ../missing\n")
+	writeFile(t, dir, "only-git-dir/.git/config", "\n")
+
+	for name, head := range map[string]string{"empty-head": "", "junk-head": "junk\n", "ref-outside-refs": "ref: main\n"} {
+		runGit(t, dir, "init", "-q", name)
+		writeFile(t, dir, name+"/.git/HEAD", head)
+		writeFile(t, dir, name+"/.gitignore", "*\n")
+	}
 }
 
 func setupDetached(t *testing.T, dir string) {

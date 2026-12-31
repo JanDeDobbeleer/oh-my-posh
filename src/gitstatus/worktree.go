@@ -23,7 +23,10 @@ type indexEntryRef struct {
 	seen  bool
 }
 
-const goosWindows = "windows"
+const (
+	goosWindows = "windows"
+	gitDirName  = ".git"
+)
 
 // statInWalk selects the tracked-file stat strategy. On Windows, directory
 // enumeration returns size+mtime for free, so entries are compared during
@@ -308,7 +311,7 @@ func (s *scanner) walk(dir, rel string, patterns []gitignore.Pattern) {
 
 	for _, de := range des {
 		name := de.Name()
-		if rel == "" && name == ".git" {
+		if name == gitDirName {
 			continue
 		}
 
@@ -396,13 +399,14 @@ func (s *scanner) walkDir(dir, name, childRel string, patterns []gitignore.Patte
 		return
 	}
 
-	if s.untrackedMode == "all" {
+	// git never looks inside a nested repository, not even in "all" mode
+	if s.untrackedMode == "all" && !isNestedRepo(filepath.Join(dir, name)) {
 		s.descend(dir, name, childRel, patterns)
 		return
 	}
 
-	// "normal": collapse to one untracked entry iff the directory contains
-	// at least one non-ignored file.
+	// collapse to one untracked entry iff the directory is a repository or
+	// contains at least one non-ignored file.
 	if dirHasVisibleFile(filepath.Join(dir, name), childRel, patterns) {
 		s.untracked.Add(1)
 	}

@@ -132,8 +132,13 @@ func readIgnoreFile(path string, domain []string) []gitignore.Pattern {
 // file anywhere beneath it, stopping at the first match. Used by the
 // "normal" untracked mode to decide whether an untracked directory counts
 // as a single untracked entry. Nested .gitignore files are layered like in
-// the worktree walk, so a directory that ignores itself counts as empty.
+// the worktree walk, so a directory that ignores itself counts as empty. A
+// nested repository always counts, whatever it contains.
 func dirHasVisibleFile(dir, rel string, patterns []gitignore.Pattern) bool {
+	if isNestedRepo(dir) {
+		return true
+	}
+
 	if ps := readIgnoreFile(filepath.Join(dir, ".gitignore"), splitDomain(rel)); ps != nil {
 		patterns = append(slices.Clip(patterns), ps...)
 	}
@@ -145,6 +150,10 @@ func dirHasVisibleFile(dir, rel string, patterns []gitignore.Pattern) bool {
 
 	matcher := gitignore.NewMatcher(patterns)
 	for _, de := range des {
+		if de.Name() == gitDirName {
+			continue
+		}
+
 		childRel := rel + "/" + de.Name()
 		isDir := de.IsDir()
 		if matcher.Match(strings.Split(childRel, "/"), isDir) {

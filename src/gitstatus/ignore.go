@@ -116,8 +116,11 @@ func readIgnoreFile(path string, domain []string) []gitignore.Pattern {
 		return nil
 	}
 
+	// git skips a leading byte order mark, which some Windows editors write
+	content := strings.TrimPrefix(string(data), "\uFEFF")
+
 	var out []gitignore.Pattern
-	for line := range strings.SplitSeq(string(data), "\n") {
+	for line := range strings.SplitSeq(content, "\n") {
 		line = strings.TrimRight(line, "\r")
 		if strings.TrimSpace(line) == "" || strings.HasPrefix(line, "#") {
 			continue

@@ -4105,6 +4105,15 @@
         "code",
         "doc"
       ]
+    },
+    {
+      "login": "fireheartjerry",
+      "name": "Jerry Yuze Li",
+      "avatar_url": "https://avatars.githubusercontent.com/u/54650418?v=4",
+      "profile": "https://yuzeli.ca/",
+      "contributions": [
+        "code"
+      ]
     }
   ],
   "contributorsPerLine": 7,

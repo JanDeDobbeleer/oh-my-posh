@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/jandedobbeleer/oh-my-posh/src/cache"
 	"github.com/jandedobbeleer/oh-my-posh/src/log"
 	"github.com/jandedobbeleer/oh-my-posh/src/regex"
 	"github.com/jandedobbeleer/oh-my-posh/src/segments/options"
@@ -309,42 +310,46 @@ func (n *Project) cargoVersion(data *CargoTOML) string {
 	}
 
 	// the workspace root can be a package itself
-	workspace := data.Workspace
-	if workspace == nil {
-		workspace = n.parentCargoWorkspace()
+	if data.Workspace != nil {
+		return data.Workspace.Package.Version
 	}
 
-	if workspace == nil {
-		return ""
-	}
-
-	return workspace.Package.Version
+	return n.parentCargoWorkspaceVersion()
 }
 
-func (n *Project) parentCargoWorkspace() *CargoWorkspace {
+func (n *Project) parentCargoWorkspaceVersion() string {
 	const manifest = "Cargo.toml"
 
 	dir := n.env.Pwd()
 	for parent := filepath.Dir(dir); parent != dir; parent = filepath.Dir(dir) {
 		dir = parent
 
-		if !n.env.HasFilesInDir(dir, manifest) {
+		file := filepath.Join(dir, manifest)
+
+		stat, err := n.env.StatFile(file)
+		if err != nil {
 			continue
 		}
 
+		key := fmt.Sprintf("cargo_workspace_version_%s_%d_%d", file, stat.ModTime, stat.Size)
+		if version, found := cache.Session.Get[string](key); found {
+			return version
+		}
+
 		var data CargoTOML
-		err := toml.Unmarshal([]byte(n.env.FileContent(filepath.Join(dir, manifest))), &data)
+		err = toml.Unmarshal([]byte(n.env.FileContent(file)), &data)
 		if err != nil {
 			log.Error(err)
-			return nil
+			return ""
 		}
 
 		if data.Workspace != nil {
-			return data.Workspace
+			cache.Session.Set(key, data.Workspace.Package.Version, cache.ONEDAY)
+			return data.Workspace.Package.Version
 		}
 	}
 
-	return nil
+	return ""
 }
 
 func (n *Project) getPythonPackage(item ProjectItem) *ProjectData {

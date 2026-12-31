@@ -33,7 +33,7 @@ description: "Install, configure, or troubleshoot Oh My Posh/ohmyposh: shell ini
    oh-my-posh font install meslo
    ```
 
-   `oh-my-posh font list` prints every installable font. Recommended: **Meslo LGM NF**.
+   `oh-my-posh font list` lists catalog font names. Recommended: **Meslo LGM NF**.
    Set it in the terminal emulator's font settings after installing.
 
 4. **Customize the prompt** → see [configuration](/skills/ohmyposh/configuration.md)
@@ -50,7 +50,7 @@ oh-my-posh get shell
 
 - **Icons show as boxes** — install a Nerd Font and set it in the terminal emulator.
 - **`oh-my-posh` not found after install** — restart the terminal or add the install path to `$PATH`.
-- **Slow prompt** -- enable async rendering by setting `"async": true` at the top level of your config.
+- **Slow prompt** -- in PowerShell, Bash, Zsh, or Fish, set top-level `"async": true` to defer prompt initialization.
 
 Full documentation: <https://ohmyposh.dev/docs>
 FAQ: <https://ohmyposh.dev/docs/faq>

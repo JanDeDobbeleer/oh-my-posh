@@ -15,7 +15,8 @@ Corrections in past sessions keep landing on these. Check each one before you re
    mock it. Check its methods before reaching for `os`, `os/exec`, or `path/filepath`.
 3. **Tests prove behavior, not the patch.** A test must fail when the behavior breaks and survive a correct refactor.
    Write them table-driven; the `golang` skill has the rules.
-4. **No `else`.** Use guard clauses, early returns, or a `switch`. The Stop hook blocks new `else` branches.
+4. **No `else`.** Use guard clauses, early returns, or a `switch`. The Stop hook blocks new `else` branches
+   in changed Go files under `src/`.
 5. **Comments explain a why the code cannot.** Never restate a name or signature, exported symbols included, in any
    language. Default to no comment.
 6. **Log with `src/log`:** `log.Error(err)` where the error occurs, and `defer log.Trace(time.Now(), args...)` in
@@ -27,7 +28,7 @@ Corrections in past sessions keep landing on these. Check each one before you re
 
 | Path                          | Purpose                                                                      |
 | ----------------------------- | ---------------------------------------------------------------------------- |
-| `src/segments/`               | One `.go` and one `_test.go` per segment                                     |
+| `src/segments/`               | Segment implementations and tests                                            |
 | `src/config/`                 | Segment registry; an unregistered segment fails silently at runtime          |
 | `src/prompt/`                 | Rendering engine                                                             |
 | `src/runtime/`                | `Environment` abstraction and its mock                                       |

@@ -56,15 +56,15 @@ Read the title, body, and comments carefully. Pay attention to:
 
 Use the table below as a starting point for which area of the codebase is likely involved:
 
-| Issue topic          | Where to look                                            |
-| -------------------- | -------------------------------------------------------- |
-| A specific segment   | `src/segments/<name>.go` + `src/segments/<name>_test.go` |
-| Shell integration    | `src/shell/` and `src/shell/scripts/`                    |
-| Rendering / styling  | `src/prompt/engine.go`, `src/color/`                     |
-| Theme / config       | `src/config/`, `themes/`                                 |
-| CLI command          | `src/cli/`                                               |
-| Caching              | `src/cache/`                                             |
-| Templates            | `src/template/`                                          |
+| Issue topic          | Where to look                                                          |
+| -------------------- | ---------------------------------------------------------------------- |
+| A specific segment   | `src/config/segment_registry.go`; follow the registered implementation |
+| Shell integration    | `src/shell/` and `src/shell/scripts/`                                  |
+| Rendering / styling  | `src/prompt/engine.go`, `src/color/`                                   |
+| Theme / config       | `src/config/`, `themes/`                                               |
+| CLI command          | `src/cli/`                                                             |
+| Caching              | `src/cache/`                                                           |
+| Templates            | `src/template/`                                                        |
 
 Search for the symbols, function names, struct definitions, and call sites mentioned in the
 issue, instead of reading whole directories to find them. Trace the data flow and pin down the

@@ -1,6 +1,7 @@
 package segments
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/jandedobbeleer/oh-my-posh/src/cache"
@@ -11,6 +12,7 @@ import (
 	"github.com/jandedobbeleer/oh-my-posh/src/template"
 
 	"github.com/stretchr/testify/assert"
+	testify_ "github.com/stretchr/testify/mock"
 )
 
 func TestScmStatusChanged(t *testing.T) {
@@ -143,6 +145,109 @@ func TestHasCommand(t *testing.T) {
 
 		_ = s.hasCommand(GITCOMMAND)
 		assert.Equal(t, tc.ExpectedCommand, s.command, tc.Case)
+	}
+}
+
+func TestRelativeDir(t *testing.T) {
+	git := func(env *mock.Environment) (func() string, bool) {
+		g := &Git{}
+		g.Init(options.Map{}, env)
+		return g.RelativeDir, g.shouldDisplay()
+	}
+	mercurial := func(env *mock.Environment) (func() string, bool) {
+		hg := &Mercurial{}
+		hg.Init(options.Map{}, env)
+		return hg.RelativeDir, hg.shouldDisplay()
+	}
+	sapling := func(env *mock.Environment) (func() string, bool) {
+		sl := &Sapling{}
+		sl.Init(options.Map{}, env)
+		return sl.RelativeDir, sl.shouldDisplay()
+	}
+	svn := func(env *mock.Environment) (func() string, bool) {
+		s := &Svn{}
+		s.Init(options.Map{}, env)
+		return s.RelativeDir, s.shouldDisplay()
+	}
+	jujutsu := func(env *mock.Environment) (func() string, bool) {
+		jj := &Jujutsu{}
+		jj.Init(options.Map{}, env)
+		return jj.RelativeDir, jj.shouldDisplay(true)
+	}
+
+	const (
+		root    = "/mnt/c/repo"
+		winRoot = "C:/repo"
+	)
+
+	submodule := map[string]string{
+		root + "/.git": "gitdir: ../.git/modules/repo",
+		resolveGitPath(root, "../.git/modules/repo") + "/config": "[core]\n\tworktree = ../../../repo",
+	}
+	linkedWorktree := map[string]string{
+		root + "/.git": "gitdir: /mnt/c/main/.git/worktrees/repo",
+		filepath.Join("/mnt/c/main/.git/worktrees/repo", "gitdir"): root + "/.git",
+	}
+	notARepo := map[string]string{
+		root + "/.git": "not a pointer",
+	}
+
+	cases := []struct {
+		Discover func(env *mock.Environment) (func() string, bool)
+		// Files holds what git reads when the marker is a file instead of a directory.
+		Files           map[string]string
+		Case            string
+		Marker          string
+		Pwd             string
+		Expected        string
+		IsWslSharedPath bool
+		NotDisplayed    bool
+	}{
+		{Case: "git root", Discover: git, Marker: ".git", Pwd: root},
+		{Case: "git subfolder", Discover: git, Marker: ".git", Pwd: root + "/sub", Expected: "sub"},
+		{Case: "git submodule root", Discover: git, Marker: ".git", Files: submodule, Pwd: root},
+		{Case: "git submodule subfolder", Discover: git, Marker: ".git", Files: submodule, Pwd: root + "/sub", Expected: "sub"},
+		{Case: "git linked worktree root", Discover: git, Marker: ".git", Files: linkedWorktree, Pwd: root},
+		{Case: "git linked worktree subfolder", Discover: git, Marker: ".git", Files: linkedWorktree, Pwd: root + "/sub", Expected: "sub"},
+		{Case: "git file that is no repository", Discover: git, Marker: ".git", Files: notARepo, Pwd: root + "/sub", NotDisplayed: true},
+		{Case: "git root on a WSL shared drive", Discover: git, Marker: ".git", Pwd: root, IsWslSharedPath: true},
+		{Case: "git subfolder on a WSL shared drive", Discover: git, Marker: ".git", Pwd: root + "/sub", Expected: "sub", IsWslSharedPath: true},
+		{Case: "mercurial subfolder", Discover: mercurial, Marker: ".hg", Pwd: root + "/sub", Expected: "sub"},
+		{Case: "mercurial subfolder on a WSL shared drive", Discover: mercurial, Marker: ".hg", Pwd: root + "/sub", Expected: "sub", IsWslSharedPath: true},
+		{Case: "sapling subfolder", Discover: sapling, Marker: ".sl", Pwd: root + "/sub", Expected: "sub"},
+		{Case: "sapling subfolder on a WSL shared drive", Discover: sapling, Marker: ".sl", Pwd: root + "/sub", Expected: "sub", IsWslSharedPath: true},
+		{Case: "svn subfolder", Discover: svn, Marker: ".svn", Pwd: root + "/sub", Expected: "sub"},
+		{Case: "svn subfolder on a WSL shared drive", Discover: svn, Marker: ".svn", Pwd: root + "/sub", Expected: "sub", IsWslSharedPath: true},
+		{Case: "jujutsu subfolder", Discover: jujutsu, Marker: ".jj", Pwd: root + "/sub", Expected: "sub"},
+		{Case: "jujutsu subfolder on a WSL shared drive", Discover: jujutsu, Marker: ".jj", Pwd: root + "/sub", Expected: "sub", IsWslSharedPath: true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.Case, func(t *testing.T) {
+			env := new(mock.Environment)
+			env.On("GOOS").Return("")
+			env.On("Pwd").Return(tc.Pwd)
+			env.On("InWSLSharedDrive").Return(tc.IsWslSharedPath)
+			env.On("HasCommand", testify_.Anything).Return(true)
+			env.On("HasParentFilePath", tc.Marker, testify_.Anything).Return(&runtime.FileInfo{
+				ParentFolder: root,
+				Path:         root + "/" + tc.Marker,
+				IsDir:        tc.Files == nil,
+			}, nil)
+
+			for file, content := range tc.Files {
+				env.On("FileContent", file).Return(content)
+			}
+
+			// Path conversions spawn wslpath, so a call beyond the ones discovery makes panics.
+			env.On("ConvertToWindowsPath", testify_.Anything).Return(winRoot + "/" + tc.Marker).Once()
+			env.On("ConvertToLinuxPath").Return(root).Once()
+
+			relativeDir, displayed := tc.Discover(env)
+
+			assert.Equal(t, !tc.NotDisplayed, displayed)
+			assert.Equal(t, tc.Expected, relativeDir())
+		})
 	}
 }
 

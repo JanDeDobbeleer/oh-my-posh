@@ -95,7 +95,8 @@ type Scm struct {
 	Upstream        string
 	mainSCMDir      string
 	scmDir          string
-	repoRootDir     string
+	repoRootDir     string // for the command line: a Windows path on a WSL shared drive, the git dir in a submodule
+	worktreeRoot    string // as this process sees it
 	command         string
 	IsWslSharedPath bool
 	CommandMissing  bool
@@ -107,20 +108,20 @@ const (
 )
 
 func (s *Scm) RelativeDir() string {
-	if s.repoRootDir == "" {
+	if s.worktreeRoot == "" {
 		return ""
 	}
 
 	pwd := s.env.Pwd()
-	log.Debug("repo root dir:", s.repoRootDir, "pwd:", pwd)
+	log.Debug("worktree root:", s.worktreeRoot, "pwd:", pwd)
 
-	rel, err := filepath.Rel(s.repoRootDir, pwd)
+	rel, err := filepath.Rel(s.worktreeRoot, pwd)
 	if err != nil {
 		log.Error(err)
 	}
 
 	if rel == "." || rel == "" {
-		log.Debug("repo root dir is the same as the current working directory, returning empty string")
+		log.Debug("worktree root is the same as the current working directory, returning empty string")
 		return ""
 	}
 

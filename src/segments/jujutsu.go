@@ -162,6 +162,7 @@ func (jj *Jujutsu) shouldDisplay(displayStatus bool) bool {
 	jj.scmDir = jjdir.Path
 	// convert the worktree file path to a windows one when in a WSL shared folder
 	jj.repoRootDir = strings.TrimSuffix(jj.convertToWindowsPath(jjdir.Path), "/.jj")
+	jj.worktreeRoot = jjdir.ParentFolder
 
 	return true
 }

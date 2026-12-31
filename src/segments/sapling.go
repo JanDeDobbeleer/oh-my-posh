@@ -95,6 +95,7 @@ func (sl *Sapling) shouldDisplay() bool {
 	sl.scmDir = slDir.Path
 	// convert the worktree file path to a windows one when in a WSL shared folder
 	sl.repoRootDir = strings.TrimSuffix(sl.convertToWindowsPath(slDir.Path), "/.sl")
+	sl.worktreeRoot = slDir.ParentFolder
 	sl.RepoName = path.Base(sl.convertToLinuxPath(sl.repoRootDir))
 	sl.setDir(slDir.Path)
 

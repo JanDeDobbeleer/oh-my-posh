@@ -138,6 +138,23 @@ async function runQueue({
   const disableAutoMerge = pr => github.graphql(`mutation($id: ID!) {
     disablePullRequestAutoMerge(input: {pullRequestId: $id}) { clientMutationId }
   }`, { id: pr.node_id });
+  const mergeOrEnableAutoMerge = async pr => {
+    try {
+      await enableAutoMerge(pr, pr.head.sha);
+      return null;
+    } catch (error) {
+      // GitHub refuses auto-merge when nothing blocks the PR, as when an earlier run already moved it to next.
+      if (!error.errors?.some(item => /is in (clean|unstable) status/.test(item.message))) {
+        throw error;
+      }
+    }
+    // Not the default: GitHub rejects a direct merge of workflow changes when the token lacks the workflow scope.
+    const { data } = await github.rest.pulls.merge({
+      ...repo, pull_number: pr.number, sha: pr.head.sha, merge_method: 'rebase',
+    });
+    core.info(`#${pr.number} was already mergeable; rebased it into next directly.`);
+    return data.sha;
+  };
   const ref = async branch => {
     try {
       return (await github.rest.git.getRef({ ...repo, ref: `heads/${branch}` })).data.object.sha;
@@ -286,11 +303,12 @@ async function runQueue({
     if (live.base.ref !== 'next') {
       await github.rest.pulls.update({ ...repo, pull_number: pr.number, base: 'next' });
     }
-    await enableAutoMerge(pr, pr.head.sha);
-    core.info(`Waiting for GitHub to rebase auto-merge #${pr.number} into next.`);
-    let target;
-    while (true) {
-      target = await get(pr.number);
+    let merged = await mergeOrEnableAutoMerge(pr);
+    if (!merged) {
+      core.info(`Waiting for GitHub to rebase auto-merge #${pr.number} into next.`);
+    }
+    while (!merged) {
+      const target = await get(pr.number);
       if (target.base.ref !== 'next' || target.head.sha !== pr.head.sha) {
         if (target.auto_merge && !target.merged_at) {
           await disableAutoMerge(target);
@@ -298,6 +316,7 @@ async function runQueue({
         throw new Error(`#${pr.number} changed while awaiting auto-merge; rerun the queue.`);
       }
       if (target.merged_at) {
+        merged = target.merge_commit_sha;
         break;
       }
       if (target.state !== 'open' || !target.auto_merge) {
@@ -305,7 +324,7 @@ async function runQueue({
       }
       await wait(10000);
     }
-    head = target.merge_commit_sha;
+    head = merged;
     if (await ref('next') !== head) {
       throw new Error('next changed after a staging merge; the batch needs maintainer recovery.');
     }

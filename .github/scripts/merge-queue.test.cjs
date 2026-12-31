@@ -53,6 +53,7 @@ function fixture(prs = [pull(1), pull(2)]) {
     if (options.base) {
       state.mutations.push(`retarget:${pr.number}`);
       pr.base.ref = options.base;
+      pr.mergeable_state = 'unknown';
     }
     return { data: copy(pr) };
   });
@@ -67,6 +68,14 @@ function fixture(prs = [pull(1), pull(2)]) {
     pr.merge_commit_sha = state.next;
     pr.auto_merge = null;
   };
+  register('pulls', 'merge', async options => {
+    const pr = find(options.pull_number);
+    assert.equal(options.sha, pr.head.sha);
+    assert.equal(options.merge_method, 'rebase');
+    state.mutations.push(`direct-merge:${pr.number}`);
+    finishMerge(pr.number);
+    return { data: { merged: true, sha: state.next } };
+  });
   register('pulls', 'create', async options => {
     assert.equal(options.head, 'next');
     assert.equal(options.base, 'main');
@@ -147,7 +156,14 @@ function fixture(prs = [pull(1), pull(2)]) {
         assert.equal(variables.head, pr.head.sha);
         assert.equal(pr.base.ref, 'next');
         if (state.rejectMerge === pr.number) {
-          throw new Error(`#${pr.number} auto-merge rejected`);
+          const message = `#${pr.number} auto-merge rejected`;
+          throw Object.assign(new Error(message), { errors: [{ type: 'UNPROCESSABLE', message }] });
+        }
+        if (['clean', 'unstable'].includes(pr.mergeable_state)) {
+          const message = `Pull request Pull request is in ${pr.mergeable_state} status`;
+          throw Object.assign(new Error(`Request failed due to following response errors:\n - ${message}`), {
+            errors: [{ type: 'UNPROCESSABLE', message }],
+          });
         }
         state.mutations.push(`enable-auto:${pr.number}`);
         pr.auto_merge = { merge_method: 'rebase' };
@@ -330,8 +346,10 @@ test('a failed staging merge can resume without losing staged changes or abandon
   assert.ok(!state.prs.some(pr => pr.head.ref === 'next'));
   assert.equal(state.next, 'staged-1');
   assert.equal(state.prs.find(pr => pr.number === 2).base.ref, 'next');
+  assert.ok(!state.mutations.includes('direct-merge:2'));
   assert.ok(!state.mutations.includes('enable-auto'));
   state.mutations = [];
+  state.prs.find(pr => pr.number === 2).mergeable_state = 'clean';
   state.prs.push(pull(3));
   state.reviews[3] = copy(state.reviews[2]);
   state.reviews[3][0].commit_id = 'head-3';
@@ -377,14 +395,17 @@ test('unpromoted next changes are preserved when adding a new batch', async () =
   assert.ok(!state.mutations.includes('reset-next'));
 });
 
-test('eligible PRs targeting next are processed even when none target main', async () => {
-  const { state, run } = fixture([pull(1, { base: { ref: 'next' } })]);
-  state.next = state.main;
-  await run();
-  assert.ok(state.mutations.includes('merge:1'));
-  assert.ok(!state.mutations.includes('retarget:1'));
-  assert.ok(state.mutations.includes('enable-auto'));
-});
+for (const mergeableState of ['blocked', 'clean', 'unstable']) {
+  test(`a PR already targeting next is staged when its state is ${mergeableState}`, async () => {
+    const { state, run } = fixture([pull(1, { base: { ref: 'next' }, mergeable_state: mergeableState })]);
+    state.next = state.main;
+    await run();
+    assert.ok(state.mutations.includes('merge:1'));
+    assert.equal(state.mutations.includes('direct-merge:1'), mergeableState !== 'blocked');
+    assert.ok(!state.mutations.includes('retarget:1'));
+    assert.ok(state.mutations.includes('enable-auto'));
+  });
+}
 
 test('a previously promoted next head is reset using compare-and-swap before the next batch', async () => {
   const { state, run } = fixture();

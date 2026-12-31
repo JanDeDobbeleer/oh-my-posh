@@ -47,6 +47,10 @@ func TestUntrackedSkipsSpecialFiles(t *testing.T) {
 			Make: func(t *testing.T, dir string) { mkfifoAt(t, filepath.Join(dir, "sub", "p")) },
 		},
 		{
+			Name: "dir with a pipe named .git",
+			Make: func(t *testing.T, dir string) { mkfifoAt(t, filepath.Join(dir, "sub", ".git")) },
+		},
+		{
 			Name: "dir with only a socket",
 			Make: func(t *testing.T, dir string) { bindSocketAt(t, filepath.Join(dir, "sub", "s")) },
 		},
@@ -74,6 +78,27 @@ func TestUntrackedSkipsSpecialFiles(t *testing.T) {
 			assertParity(t, dir, "")
 		})
 	}
+}
+
+// git assumes a repository when it cannot read a .git file.
+func TestUntrackedUnreadableGitFile(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root can read every file")
+	}
+	skipIfNoGit(t)
+	hermeticHome(t)
+
+	dir := t.TempDir()
+	initGitRepo(t, dir)
+	setupClean(t, dir)
+
+	writeFile(t, dir, "sub/.git", "gitdir: ../missing\n")
+	writeFile(t, dir, "sub/one.txt", "1\n")
+	writeFile(t, dir, "sub/two.txt", "2\n")
+	require.NoError(t, os.Chmod(filepath.Join(dir, "sub", ".git"), 0))
+
+	assertParity(t, dir, "")
+	assertParity(t, dir, "all")
 }
 
 func shortTempDir(t *testing.T) string {

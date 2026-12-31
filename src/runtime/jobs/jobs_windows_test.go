@@ -2,7 +2,12 @@
 
 package jobs
 
-import "testing"
+import (
+	"errors"
+	"testing"
+
+	"golang.org/x/sys/windows"
+)
 
 // Removes both the job and its recorded pids for the current goroutine, closes the underlying
 // handle exactly once, and is safe to call again (e.g. if KillGoroutineChildren already won the
@@ -53,4 +58,30 @@ func TestCloseGoroutineJob(t *testing.T) {
 // timeout) must be a harmless no-op.
 func TestCloseGoroutineJobNoJob(t *testing.T) {
 	CloseGoroutineJob()
+}
+
+func TestCreateJobForGoroutineSetInfoError(t *testing.T) {
+	sentinel := errors.New("set info failed")
+	orig := setInformationJobObject
+	setInformationJobObject = func(windows.Handle, uint32, uintptr, uint32) (int, error) {
+		return 0, sentinel
+	}
+	t.Cleanup(func() {
+		setInformationJobObject = orig
+		CloseGoroutineJob()
+	})
+
+	err := CreateJobForGoroutine("test")
+	if !errors.Is(err, sentinel) {
+		t.Fatalf("expected error %v, got %v", sentinel, err)
+	}
+
+	gid := CurrentGID()
+	jobsMu.Lock()
+	_, hasJob := jobs[gid]
+	jobsMu.Unlock()
+
+	if hasJob {
+		t.Fatalf("expected no job to be registered for gid %d after failure", gid)
+	}
 }

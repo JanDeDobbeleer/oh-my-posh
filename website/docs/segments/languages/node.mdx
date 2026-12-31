@@ -61,8 +61,8 @@ import Config from "@site/src/components/Config.js";
 | `.Error`              | `string`  | error encountered when fetching the version string                                                       |
 | `.PackageManagerName` | `string`  | the package manager name (`bun`, `npm`, `yarn` or `pnpm`) when setting `fetch_package_manager` to `true` |
 | `.PackageManagerIcon` | `string`  | the PNPM, Yarn, Bun, or NPM icon when setting `fetch_package_manager` to `true`                          |
-| `.Mismatch`           | `boolean` | true if the version in `.nvmrc` is not equal to `.Full`                                                  |
-| `.Expected`           | `string`  | the expected version set in `.nvmrc`                                                                     |
+| `.Mismatch`           | `boolean` | true if the version in `.nvmrc` does not match `.Full`                                                   |
+| `.Expected`           | `string`  | the expected version set in `.nvmrc` (the major version for an LTS name)                                 |
 
 [go-text-template]: https://golang.org/pkg/text/template/
 [templates]: /docs/configuration/templates

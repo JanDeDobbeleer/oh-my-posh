@@ -43,6 +43,7 @@ func TestLoadParity(t *testing.T) {
 		{Name: "tracked directory replaced by file", Setup: setupDirToFile},
 		{Name: "index.skipHash zero trailer", Setup: setupSkipHash},
 		{Name: "index version 4", Setup: setupIndexV4},
+		{Name: "ignore files with a byte order mark", Setup: setupIgnoreBOM},
 		{Name: "fully packed objects", Setup: setupPacked},
 		{Name: "packed ahead and behind", Setup: setupPackedAheadBehind},
 		{Name: "staged delete only", Setup: setupStagedDelete},
@@ -633,6 +634,25 @@ func setupUpstreamGone(t *testing.T, dir string) {
 	// simulate a deleted remote branch: the tracking config survives, but
 	// the remote-tracking ref it points at no longer resolves
 	runGit(t, dir, "update-ref", "-d", "refs/remotes/origin/main")
+}
+
+// setupIgnoreBOM starts every kind of ignore file with a byte order mark. git
+// skips the mark there, but not on a later line.
+func setupIgnoreBOM(t *testing.T, dir string) {
+	const bom = "\uFEFF"
+
+	runGit(t, dir, "config", "core.excludesFile", filepath.Join(dir, "excludes"))
+	writeFile(t, dir, "excludes", bom+"global.txt\n")
+	writeFile(t, dir, ".git/info/exclude", bom+"local.txt\n")
+	writeFile(t, dir, ".gitignore", bom+"build/\n"+bom+"later.txt\n")
+	writeFile(t, dir, "sub/.gitignore", bom+"nested.txt\n")
+	writeFile(t, dir, "untracked/.gitignore", bom+"*\n")
+	runGit(t, dir, "add", "excludes", ".gitignore", "sub")
+	runGit(t, dir, "commit", "-q", "-m", "base")
+
+	for _, name := range []string{"global.txt", "local.txt", "build/app", "later.txt", "sub/nested.txt"} {
+		writeFile(t, dir, name, "x\n")
+	}
 }
 
 func setupUnborn(t *testing.T, dir string) {

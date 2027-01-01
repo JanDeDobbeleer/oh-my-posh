@@ -1,0 +1,54 @@
+---
+id: envmgr
+title: envmgr
+sidebar_label: envmgr
+---
+
+## What
+
+Display the active [envmgr][envmgr] profile and the current config server, like `envmgr prompt` does:
+`envmgr:dev cfg:home`. A server with write access is shown in red with a `!`: `cfg:home-admin!`.
+
+The segment never runs `envmgr`. It reads environment variables and, when no server is set through them, the
+`config-server.current` file in the envmgr home. Only names are shown, never values, URLs or keys, and every character
+outside `A-Z a-z 0-9 . _ -` is removed. The segment is hidden when there is no profile and no server.
+
+The config server is taken from the first of:
+
+1. `ENVMGR_CONFIG_SERVER`
+2. `ENVMGR_CONFIG_URL`, shown as `env-url`
+3. the `config-server.current` file, which is the only source of the write access
+
+The envmgr home is `ENVMGR_HOME` when set, otherwise `%APPDATA%\envmgr` on Windows,
+`~/Library/Application Support/envmgr` on macOS and `$XDG_CONFIG_HOME/envmgr` or `~/.config/envmgr` elsewhere.
+
+## Sample Configuration
+
+import Config from '@site/src/components/Config.js';
+
+<Config data={{
+  "type": "envmgr",
+  "style": "powerline",
+  "powerline_symbol": "\uE0B0",
+  "foreground": "#193549",
+  "background": "#ffeb3b"
+}}/>
+
+## Template ([info][templates])
+
+:::note default template
+
+<Config data={{ template: " {{ if .Profile }}envmgr:{{ .Profile }}{{ if .Server }} {{ end }}{{ end }}{{ if .Server }}{{ if .Write }}<red>cfg:{{ .Server }}!</>{{ else }}cfg:{{ .Server }}{{ end }}{{ end }} " }} />
+
+:::
+
+### Properties
+
+| Name       | Type      | Description                                   |
+| ---------- | --------- | --------------------------------------------- |
+| `.Profile` | `string`  | the active profile                            |
+| `.Server`  | `string`  | the config server, `env-url` for a URL        |
+| `.Write`   | `boolean` | whether the current server has write access   |
+
+[envmgr]: https://github.com/andradev-io/environment-manager
+[templates]: /docs/configuration/templates

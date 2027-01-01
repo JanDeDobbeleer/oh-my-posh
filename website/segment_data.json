@@ -1189,6 +1189,19 @@
       },
       "enabled": true
     },
+    "envmgr": {
+      "data": {
+        "Profile": "dev",
+        "Segment": {
+          "Index": 1,
+          "Text": " x "
+        },
+        "Server": "home",
+        "Text": " x ",
+        "Write": false
+      },
+      "enabled": true
+    },
     "executiontime": {
       "data": {
         "FormattedMs": "734ms",

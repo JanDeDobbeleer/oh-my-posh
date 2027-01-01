@@ -71,6 +71,7 @@ var Segments = map[SegmentType]func() SegmentWriter{
 	DOTNET:          func() SegmentWriter { return &segments.Dotnet{} },
 	DVC:             func() SegmentWriter { return &segments.Dvc{} },
 	ELIXIR:          func() SegmentWriter { return segments.NewLanguage(string(ELIXIR)) },
+	ENVMGR:          func() SegmentWriter { return &segments.Envmgr{} },
 	EXECUTIONTIME:   func() SegmentWriter { return &segments.Executiontime{} },
 	EXIT:            func() SegmentWriter { return &segments.Status{} },
 	FIREBASE:        func() SegmentWriter { return &segments.Firebase{} },

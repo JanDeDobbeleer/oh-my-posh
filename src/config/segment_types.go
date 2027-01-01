@@ -97,6 +97,8 @@ const (
 	DVC SegmentType = "dvc"
 	// ELIXIR writes the elixir version
 	ELIXIR SegmentType = "elixir"
+	// ENVMGR writes the active envmgr profile and config server
+	ENVMGR SegmentType = "envmgr"
 	// EXECUTIONTIME writes the execution time of the last run command
 	EXECUTIONTIME SegmentType = "executiontime"
 	// EXIT writes the last exit code

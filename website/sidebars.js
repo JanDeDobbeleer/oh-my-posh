@@ -134,6 +134,7 @@ export default {
             "segments/cli/cmake",
             "segments/cli/deno",
             "segments/cli/docker",
+            "segments/cli/envmgr",
             "segments/cli/firebase",
             "segments/cli/flutter",
             "segments/cli/gitversion",

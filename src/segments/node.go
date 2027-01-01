@@ -132,27 +132,29 @@ func (n *Node) matchesVersionFile() (string, bool) {
 		codeName := strings.TrimPrefix(fileVersion, "lts/")
 		switch codeName {
 		case "argon":
-			fileVersion = "4.9.1"
+			fileVersion = "4"
 		case "boron":
-			fileVersion = "6.17.1"
+			fileVersion = "6"
 		case "carbon":
-			fileVersion = "8.17.0"
+			fileVersion = "8"
 		case "dubnium":
-			fileVersion = "10.24.1"
+			fileVersion = "10"
 		case "erbium":
-			fileVersion = "12.22.12"
+			fileVersion = "12"
 		case "fermium":
-			fileVersion = "14.21.3"
+			fileVersion = "14"
 		case "gallium":
-			fileVersion = "16.20.2"
+			fileVersion = "16"
 		case "hydrogen":
-			fileVersion = "18.20.8"
+			fileVersion = "18"
 		case "iron":
-			fileVersion = "20.19.6"
+			fileVersion = "20"
 		case "jod":
-			fileVersion = "22.21.1"
+			fileVersion = "22"
 		case "krypton":
-			fileVersion = "24.12.0"
+			fileVersion = "24"
+		case "lithium":
+			fileVersion = "26"
 		}
 	}
 

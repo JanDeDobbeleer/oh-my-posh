@@ -55,7 +55,7 @@ func (e *Engine) cacheRenderedSegments() {
 }
 
 func (e *Engine) shouldCacheRPrompt() bool {
-	return !e.Config.ToolTipsAction.IsDefault() || e.renderedSegments != nil || e.needsTooltipContext()
+	return len(e.Config.Tooltips) > 0
 }
 
 func (e *Engine) tooltipFallback() string {

@@ -345,6 +345,28 @@ var featureScenarios = []scenario{
 		},
 	},
 	{
+		name:     "rprompt-tooltip-restore",
+		overlays: []harness.Overlay{harness.RPrompt, harness.Tooltips},
+		skips: map[string]string{
+			"bash": "this scenario exercises zsh tooltip key bindings",
+			"fish": "this scenario exercises zsh tooltip key bindings",
+			"pwsh": "this scenario exercises zsh tooltip key bindings",
+			"nu":   "this scenario exercises zsh tooltip key bindings",
+		},
+		run: func(t *testing.T, sh harness.ShellDef, s *harness.Session) {
+			screen := s.WaitFor(regexp.MustCompile(`RMARK`))
+			assert.NotContains(t, screen, "TIP")
+
+			s.SendText("git ")
+			screen = s.WaitFor(regexp.MustCompile(`TIP`))
+			assert.NotContains(t, screen, "RMARK")
+
+			s.SendText("\x7f\x7f")
+			screen = s.WaitFor(regexp.MustCompile(`RMARK`))
+			assert.NotContains(t, screen, "TIP")
+		},
+	},
+	{
 		// Ctrl-C interrupts the whole foreground process group. A serve daemon that dies
 		// on it can take fish down with it: the key handler then writes to a pipe nobody
 		// reads.

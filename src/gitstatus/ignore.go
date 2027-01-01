@@ -153,16 +153,13 @@ func foldPattern(pattern string) string {
 
 // foldBrackets writes the bracket expression at the start of s, adding the
 // lowercase counterpart of every range that covers uppercase letters. It
-// returns the length of the expression. A leading ! becomes ^, the only
-// negation filepath.Match knows: as a literal it would turn the added
-// lowercase range into a match for the letters git excludes.
+// returns the length of the expression.
 func foldBrackets(out *strings.Builder, s string) int {
 	i := 1
-	out.WriteByte('[')
-	if i < len(s) && (s[i] == '!' || s[i] == '^') {
-		out.WriteByte('^')
+	if i < len(s) && s[i] == '^' {
 		i++
 	}
+	out.WriteString(s[:i])
 
 	for first := true; i < len(s); first = false {
 		if s[i] == ']' && !first {
@@ -221,7 +218,7 @@ func readIgnoreFile(path, rel string, ignoreCase bool) []gitignore.Pattern {
 
 	var out []gitignore.Pattern
 	for line := range strings.SplitSeq(content, "\n") {
-		line = strings.TrimRight(line, "\r")
+		line = caretNegation(strings.TrimRight(line, "\r"))
 		if strings.TrimSpace(line) == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
@@ -232,6 +229,32 @@ func readIgnoreFile(path, rel string, ignoreCase bool) []gitignore.Pattern {
 	}
 
 	return out
+}
+
+// caretNegation rewrites [!...] to [^...]. git accepts both, but the matcher
+// relies on filepath.Match, which takes the ! for one of the characters.
+func caretNegation(pattern string) string {
+	if !strings.Contains(pattern, "[!") {
+		return pattern
+	}
+
+	out := []byte(pattern)
+	inBrackets := false
+	for i := 0; i < len(out); i++ {
+		switch {
+		case out[i] == '\\':
+			i++
+		case out[i] == ']':
+			inBrackets = false
+		case out[i] == '[' && !inBrackets:
+			inBrackets = true
+			if i+1 < len(out) && out[i+1] == '!' {
+				out[i+1] = '^'
+			}
+		}
+	}
+
+	return string(out)
 }
 
 // dirHasVisibleFile reports whether dir contains at least one non-ignored

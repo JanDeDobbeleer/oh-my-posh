@@ -64,10 +64,14 @@ func TestLoadParity(t *testing.T) {
 		{Name: "ignore patterns in another case, core.ignorecase true, untracked mode all", Setup: setupIgnoreCase("true"), UntrackedMode: "all"},
 		{Name: "ignore patterns in another case, core.ignorecase false", Setup: setupIgnoreCase("false")},
 		{Name: "ignore patterns in another case, core.ignorecase false, untracked mode all", Setup: setupIgnoreCase("false"), UntrackedMode: "all"},
-		{Name: "core.ignorecase true, single letter in brackets", Setup: setupIgnoreCasePattern("*.py[COD]", "a.pyc")},
-		{Name: "core.ignorecase true, negated single letter in brackets", Setup: setupIgnoreCasePattern("[^Q]y.bin", "qy.bin")},
-		{Name: "core.ignorecase true, range negated with an exclamation mark", Setup: setupIgnoreCasePattern("[!A-Z]*.txt", "notes.txt")},
-		{Name: "core.ignorecase true, range up to a non-ASCII letter", Setup: setupIgnoreCasePattern("[A-é]*.txt", "notes.txt")},
+		{Name: "core.ignorecase true, single letter in brackets", Setup: setupIgnorePattern("true", "*.py[COD]", "a.pyc")},
+		{Name: "core.ignorecase true, negated single letter in brackets", Setup: setupIgnorePattern("true", "[^Q]y.bin", "qy.bin")},
+		{Name: "core.ignorecase true, range negated with an exclamation mark", Setup: setupIgnorePattern("true", "[!A-Z]*.txt", "notes.txt")},
+		{Name: "core.ignorecase true, range up to a non-ASCII letter", Setup: setupIgnorePattern("true", "[A-é]*.txt", "notes.txt")},
+		{Name: "core.ignorecase false, [!...] with a file outside the brackets", Setup: setupIgnorePattern("false", "[!0-9][!0-9]*.log", "debug.log")},
+		{Name: "core.ignorecase false, [!...] with a file inside the brackets", Setup: setupIgnorePattern("false", "[!0-9]*.log", "1.log")},
+		{Name: "core.ignorecase false, literal ! in brackets", Setup: setupIgnorePattern("false", "[[!]x.txt", "!x.txt")},
+		{Name: "core.ignorecase false, escaped bracket before !", Setup: setupIgnorePattern("false", `\[!a]x.txt`, "[^a]x.txt")},
 	}
 
 	// Every case runs under both stat strategies: the in-walk comparison
@@ -728,11 +732,11 @@ func setupIgnoreCase(ignoreCase string) func(t *testing.T, dir string) {
 	}
 }
 
-// setupIgnoreCasePattern pairs one pattern with one file: parity compares
+// setupIgnorePattern pairs one pattern with one file: parity compares
 // counts, so two wrong matches in one repository can cancel each other out.
-func setupIgnoreCasePattern(pattern, file string) func(t *testing.T, dir string) {
+func setupIgnorePattern(ignoreCase, pattern, file string) func(t *testing.T, dir string) {
 	return func(t *testing.T, dir string) {
-		runGit(t, dir, "config", "core.ignorecase", "true")
+		runGit(t, dir, "config", "core.ignorecase", ignoreCase)
 		writeFile(t, dir, ".gitignore", pattern+"\n")
 		runGit(t, dir, "add", ".")
 		runGit(t, dir, "commit", "-q", "-m", "base")

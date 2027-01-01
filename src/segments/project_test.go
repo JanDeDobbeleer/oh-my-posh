@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/jandedobbeleer/oh-my-posh/src/cache"
 	"github.com/jandedobbeleer/oh-my-posh/src/runtime"
 	"github.com/jandedobbeleer/oh-my-posh/src/runtime/mock"
 	"github.com/jandedobbeleer/oh-my-posh/src/segments/options"
@@ -503,6 +504,128 @@ func TestPackage(t *testing.T) {
 		if tc.ExpectedEnabled {
 			assert.Equal(t, tc.ExpectedString, renderTemplate(env, pkg.Template(), pkg), tc.Case)
 		}
+	}
+}
+
+func TestCargoWorkspaceVersion(t *testing.T) {
+	const (
+		manifest = "Cargo.toml"
+		member   = "[package]\nname = \"test\"\nversion.workspace = true\n"
+	)
+
+	root := filepath.Join("repo", manifest)
+	crates := filepath.Join("repo", "crates", manifest)
+
+	cases := []struct {
+		Files          map[string]string
+		Case           string
+		ExpectedString string
+	}{
+		{
+			Case:           "version from the workspace root",
+			ExpectedString: "\uf487 1.0.0 test",
+			Files: map[string]string{
+				manifest: member,
+				root:     "[workspace]\nmembers = [\"crates/*\"]\n\n[workspace.package]\nversion = \"1.0.0\"\n",
+			},
+		},
+		{
+			Case:           "inline table",
+			ExpectedString: "\uf487 1.0.0 test",
+			Files: map[string]string{
+				manifest: "[package]\nname = \"test\"\nversion = { workspace = true }\n",
+				root:     "[workspace.package]\nversion = \"1.0.0\"\n",
+			},
+		},
+		{
+			Case:           "parent package outside the workspace is skipped",
+			ExpectedString: "\uf487 1.0.0 test",
+			Files: map[string]string{
+				manifest: member,
+				crates:   "[package]\nname = \"other\"\nversion = \"2.0.0\"\n",
+				root:     "[workspace.package]\nversion = \"1.0.0\"\n",
+			},
+		},
+		{
+			Case:           "root package inherits from its own manifest",
+			ExpectedString: "\uf487 1.0.0 test",
+			Files: map[string]string{
+				manifest: member + "\n[workspace.package]\nversion = \"1.0.0\"\n",
+			},
+		},
+		{
+			Case:           "no workspace root",
+			ExpectedString: "test",
+			Files:          map[string]string{manifest: member},
+		},
+		{
+			Case:           "invalid workspace root",
+			ExpectedString: "test",
+			Files:          map[string]string{manifest: member, root: "["},
+		},
+	}
+
+	defer cache.Session.DeleteAll()
+
+	for _, tc := range cases {
+		cache.Session.DeleteAll()
+
+		env := new(mock.Environment)
+		env.On(hasFiles, manifest).Return(true)
+		env.On(hasFiles, testify_.Anything).Return(false)
+		env.On("Pwd").Return(filepath.Join("repo", "crates", "test"))
+
+		for file, content := range tc.Files {
+			env.On("StatFile", file).Return(runtime.FileStat{ModTime: 1, Size: int64(len(content))}, nil)
+			env.On("FileContent", file).Return(content)
+		}
+
+		env.On("StatFile", testify_.Anything).Return(runtime.FileStat{}, fs.ErrNotExist)
+
+		pkg := &Project{}
+		pkg.Init(options.Map{}, env)
+		assert.True(t, pkg.Enabled(), tc.Case)
+		assert.Equal(t, tc.ExpectedString, renderTemplate(env, pkg.Template(), pkg), tc.Case)
+	}
+}
+
+func TestCargoWorkspaceVersionCache(t *testing.T) {
+	const manifest = "Cargo.toml"
+
+	root := filepath.Join("repo", manifest)
+	defer cache.Session.DeleteAll()
+
+	render := func(version string, stat runtime.FileStat) string {
+		env := new(mock.Environment)
+		env.On(hasFiles, manifest).Return(true)
+		env.On(hasFiles, testify_.Anything).Return(false)
+		env.On("Pwd").Return(filepath.Join("repo", "test"))
+		env.On("StatFile", root).Return(stat, nil)
+		env.On("FileContent", manifest).Return("[package]\nname = \"test\"\nversion.workspace = true\n")
+		env.On("FileContent", root).Return("[workspace.package]\nversion = \"" + version + "\"\n")
+
+		pkg := &Project{}
+		pkg.Init(options.Map{}, env)
+		assert.True(t, pkg.Enabled())
+
+		return pkg.Version
+	}
+
+	cases := []struct {
+		Case            string
+		ExpectedVersion string
+		Stat            runtime.FileStat
+	}{
+		{Case: "unchanged manifest is not read again", ExpectedVersion: "1.0.0", Stat: runtime.FileStat{ModTime: 1, Size: 1}},
+		{Case: "new modification time", ExpectedVersion: "2.0.0", Stat: runtime.FileStat{ModTime: 2, Size: 1}},
+		{Case: "new size", ExpectedVersion: "2.0.0", Stat: runtime.FileStat{ModTime: 1, Size: 2}},
+	}
+
+	for _, tc := range cases {
+		cache.Session.DeleteAll()
+
+		assert.Equal(t, "1.0.0", render("1.0.0", runtime.FileStat{ModTime: 1, Size: 1}), tc.Case)
+		assert.Equal(t, tc.ExpectedVersion, render("2.0.0", tc.Stat), tc.Case)
 	}
 }
 

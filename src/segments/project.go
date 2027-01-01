@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/jandedobbeleer/oh-my-posh/src/cache"
 	"github.com/jandedobbeleer/oh-my-posh/src/log"
 	"github.com/jandedobbeleer/oh-my-posh/src/regex"
 	"github.com/jandedobbeleer/oh-my-posh/src/segments/options"
@@ -42,7 +43,20 @@ type LakeFileTOML struct {
 }
 
 type CargoTOML struct {
-	Package ProjectData
+	Workspace *CargoWorkspace
+	Package   CargoPackage
+}
+
+type CargoPackage struct {
+	// a string, or a table when inherited: version.workspace = true
+	Version any
+	Name    string
+}
+
+type CargoWorkspace struct {
+	Package struct {
+		Version string
+	}
 }
 
 type PyProjectTOML struct {
@@ -278,9 +292,64 @@ func (n *Project) getCargoPackage(item ProjectItem) *ProjectData {
 	}
 
 	return &ProjectData{
-		Version: data.Package.Version,
+		Version: n.cargoVersion(&data),
 		Name:    data.Package.Name,
 	}
+}
+
+func (n *Project) cargoVersion(data *CargoTOML) string {
+	switch version := data.Package.Version.(type) {
+	case string:
+		return version
+	case map[string]any:
+		if inherited, _ := version["workspace"].(bool); !inherited {
+			return ""
+		}
+	default:
+		return ""
+	}
+
+	// the workspace root can be a package itself
+	if data.Workspace != nil {
+		return data.Workspace.Package.Version
+	}
+
+	return n.parentCargoWorkspaceVersion()
+}
+
+func (n *Project) parentCargoWorkspaceVersion() string {
+	const manifest = "Cargo.toml"
+
+	dir := n.env.Pwd()
+	for parent := filepath.Dir(dir); parent != dir; parent = filepath.Dir(dir) {
+		dir = parent
+
+		file := filepath.Join(dir, manifest)
+
+		stat, err := n.env.StatFile(file)
+		if err != nil {
+			continue
+		}
+
+		key := fmt.Sprintf("cargo_workspace_version_%s_%d_%d", file, stat.ModTime, stat.Size)
+		if version, found := cache.Session.Get[string](key); found {
+			return version
+		}
+
+		var data CargoTOML
+		err = toml.Unmarshal([]byte(n.env.FileContent(file)), &data)
+		if err != nil {
+			log.Error(err)
+			return ""
+		}
+
+		if data.Workspace != nil {
+			cache.Session.Set(key, data.Workspace.Package.Version, cache.ONEDAY)
+			return data.Workspace.Package.Version
+		}
+	}
+
+	return ""
 }
 
 func (n *Project) getPythonPackage(item ProjectItem) *ProjectData {

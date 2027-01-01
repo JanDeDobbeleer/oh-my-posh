@@ -310,6 +310,43 @@ var featureScenarios = []scenario{
 		run: assertRightPrompt,
 	},
 	{
+		// zsh only cleared the tooltip when its command was removed through the wrapped
+		// backward-delete-char widget, not through other line editing widgets.
+		name:     "tooltip-clear",
+		overlays: []harness.Overlay{harness.Tooltips},
+		skips: map[string]string{
+			"bash": "this scenario exercises zsh line editor redraw hooks",
+			"fish": "this scenario exercises zsh line editor redraw hooks",
+			"pwsh": "this scenario exercises zsh line editor redraw hooks",
+			"nu":   "this scenario exercises zsh line editor redraw hooks",
+		},
+		run: func(t *testing.T, sh harness.ShellDef, s *harness.Session) {
+			cleared := func() bool {
+				return !strings.Contains(s.Screen(), "TIP")
+			}
+
+			s.SendText("git ")
+			s.WaitFor(regexp.MustCompile(`TIP`))
+			s.SendText("\x17")
+			assert.Eventually(t, cleared, 5*time.Second, 50*time.Millisecond,
+				"%s: tooltip survived Ctrl-W:\n%s", sh.Name, s.Screen())
+
+			s.SendText("git ")
+			s.WaitFor(regexp.MustCompile(`TIP`))
+			s.SendText("\x15")
+			assert.Eventually(t, cleared, 5*time.Second, 50*time.Millisecond,
+				"%s: tooltip survived Ctrl-U:\n%s", sh.Name, s.Screen())
+
+			s.SendLine("bindkey -v")
+			s.WaitForPrompt()
+			s.SendText("git ")
+			s.WaitFor(regexp.MustCompile(`TIP`))
+			s.SendText("\x7f\x7f")
+			assert.Eventually(t, cleared, 5*time.Second, 50*time.Millisecond,
+				"%s: tooltip survived vi Backspace:\n%s", sh.Name, s.Screen())
+		},
+	},
+	{
 		name:     "vi-mode-tooltip",
 		overlays: []harness.Overlay{harness.Tooltips, harness.ViMode},
 		skips: map[string]string{

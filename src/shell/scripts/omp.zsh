@@ -740,7 +740,8 @@ function enable_poshtooltips() {
   fi
 
   _omp_create_widget $widget _omp_render_tooltip
-  _omp_create_widget backward-delete-char _omp_restore_rprompt
+  autoload -Uz add-zle-hook-widget
+  add-zle-hook-widget line-pre-redraw _omp_restore_rprompt
 }
 
 function _omp_render_vimode() {

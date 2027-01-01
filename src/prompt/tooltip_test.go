@@ -44,8 +44,9 @@ func TestTooltipContext(t *testing.T) {
 		WantRPrompt     bool
 	}{
 		{Case: "default preserves independent tooltip", Action: config.Prepend, WantTooltip: true, WantRPrompt: true},
-		{Case: "default replace does not cache right prompt", WantTooltip: true},
-		{Case: "separate right prompt does not track by default", SeparateRPrompt: true, WantTooltip: true},
+		{Case: "default replace caches right prompt", WantTooltip: true},
+		{Case: "default replace restores right prompt for unmatched command", Tip: "other-command", WantRPrompt: true},
+		{Case: "separate right prompt caches by default", SeparateRPrompt: true, WantTooltip: true},
 		{Case: "visible segment suppresses tooltip", Action: config.Prepend, HideIfSegment: true, WantRPrompt: true},
 		{Case: "extend preserves unrelated right prompt", Action: config.Extend, HideIfSegment: true, WantRPrompt: true},
 		{Case: "replace preserves unrelated right prompt", HideIfSegment: true, WantRPrompt: true},
@@ -211,7 +212,7 @@ func TestTooltipContext(t *testing.T) {
 			assert.Equal(t, tc.HideIfSegment || tc.Multiple, tracked)
 			originalContext := libmaps.Clone(previousContext)
 			_, cachedRPrompt := cache.Session.Get[string](RPromptKey)
-			assert.Equal(t, tc.HideIfSegment || tc.Multiple || !tc.Action.IsDefault(), cachedRPrompt)
+			assert.True(t, cachedRPrompt)
 			if tc.DisableTracking {
 				tooltip.HideIfSegment = false
 				right.Segments[len(right.Segments)-1].Alias = "refreshed"

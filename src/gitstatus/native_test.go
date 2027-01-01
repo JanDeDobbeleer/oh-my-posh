@@ -134,6 +134,47 @@ func TestLoadCommitParity(t *testing.T) {
 	assert.ElementsMatch(t, []string{"origin/main"}, info.Refs.Remotes)
 }
 
+// The messages go through commit-tree because `git commit` would clean them up.
+func TestLoadCommitSubjectParity(t *testing.T) {
+	skipIfNoGit(t)
+	hermeticHome(t)
+
+	cases := []struct {
+		Name    string
+		Message string
+		Subject string
+	}{
+		{Name: "single line", Message: "fix: one\n", Subject: "fix: one"},
+		{Name: "subject and body", Message: "fix: one\n\nbody\n", Subject: "fix: one"},
+		{Name: "subject over two lines", Message: "fix: one\nand two\n", Subject: "fix: one and two"},
+		{Name: "subject over two lines and body", Message: "fix: one\nand two\n\nbody\n", Subject: "fix: one and two"},
+		{Name: "body after a line of spaces", Message: "fix: one\n  \nbody\n", Subject: "fix: one"},
+		{Name: "leading blank lines", Message: "\n\nfix: one\n", Subject: "fix: one"},
+		{Name: "CRLF line endings", Message: "fix: one\r\nand two\r\n\r\nbody\r\n", Subject: "fix: one and two"},
+		{Name: "indented second line", Message: "fix: one\n  and two\n", Subject: "fix: one   and two"},
+		{Name: "empty message"},
+	}
+
+	dir := t.TempDir()
+	initGitRepo(t, dir)
+	commonGitDir := gitPath(t, dir, "--git-common-dir")
+	tree := strings.TrimSpace(runGit(t, dir, "write-tree"))
+
+	for _, tc := range cases {
+		t.Run(tc.Name, func(t *testing.T) {
+			writeFile(t, dir, "message", tc.Message)
+			hash := strings.TrimSpace(runGit(t, dir, "commit-tree", tree, "-F", "message"))
+
+			want := strings.TrimSuffix(runGit(t, dir, "log", "-1", "--format=%s", hash), "\n")
+			require.Equal(t, tc.Subject, want)
+
+			info, err := LoadCommit(commonGitDir, hash)
+			require.NoError(t, err)
+			assert.Equal(t, want, info.Subject)
+		})
+	}
+}
+
 // TestAheadBehindAndResolveRefParity mirrors setupAheadBehind's scenario but
 // drives it through the public AheadBehind/ResolveRef wrappers instead of
 // Load, matching `git rev-list --count` for the same repo.

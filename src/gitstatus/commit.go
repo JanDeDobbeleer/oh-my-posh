@@ -88,8 +88,7 @@ func LoadCommit(commonGitDir, hashHex string) (*CommitInfo, error) {
 		}
 	}
 
-	subject, _, _ := bytes.Cut(body, []byte("\n"))
-	info.Subject = string(subject)
+	info.Subject = parseSubject(body)
 
 	refs, err := decorate(store, commonGitDir, hash)
 	if err != nil {
@@ -98,6 +97,27 @@ func LoadCommit(commonGitDir, hashHex string) (*CommitInfo, error) {
 	info.Refs = *refs
 
 	return info, nil
+}
+
+// parseSubject follows git's %s: the subject runs until the first blank line,
+// not the first newline, and its lines are joined with a space.
+func parseSubject(message []byte) string {
+	var lines []string
+
+	for line := range bytes.SplitSeq(message, []byte("\n")) {
+		line = bytes.TrimRight(line, " \t\r")
+
+		if len(line) != 0 {
+			lines = append(lines, string(line))
+			continue
+		}
+
+		if len(lines) != 0 {
+			break
+		}
+	}
+
+	return strings.Join(lines, " ")
 }
 
 // parseIdent parses a commit's "author"/"committer" header value:

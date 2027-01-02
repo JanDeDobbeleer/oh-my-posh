@@ -154,6 +154,32 @@ func ViMode(cfg map[string]any) {
 	block["segments"] = segments
 }
 
+// HiddenTooltips gives the left and right prompt a segment that hides its own tooltip, "DUP-LEFT" for
+// "left" and "DUP-RIGHT" for "right". Both commands also have the unrelated tooltip "SHOWN".
+func HiddenTooltips(cfg map[string]any) {
+	text := func(alias, template string) map[string]any {
+		return map[string]any{"type": "text", "style": "plain", "alias": alias, "template": template}
+	}
+
+	tooltip := func(alias, template string, hide bool, tips ...any) map[string]any {
+		segment := text(alias, template)
+		segment["tips"] = tips
+		segment["hide_if_segment"] = hide
+		return segment
+	}
+
+	blocks, _ := cfg["blocks"].([]any)
+	cfg["blocks"] = append([]any{
+		map[string]any{"type": "prompt", "alignment": "left", "segments": []any{text("left", "L ")}},
+		map[string]any{"type": "rprompt", "segments": []any{text("right", "RMARK")}},
+	}, blocks...)
+	cfg["tooltips"] = []any{
+		tooltip("left", "DUP-LEFT", true, "left"),
+		tooltip("right", "DUP-RIGHT", true, "right"),
+		tooltip("unrelated", "SHOWN", false, "left", "right"),
+	}
+}
+
 // Full combines Transient, RPrompt and Tooltips.
 func Full(cfg map[string]any) {
 	Transient(cfg)

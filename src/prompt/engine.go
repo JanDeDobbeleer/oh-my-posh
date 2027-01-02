@@ -27,7 +27,7 @@ type Engine struct {
 	activeSegment         *config.Segment
 	Config                *config.Config
 	rpromptBlock          *config.Block
-	renderedSegments      map[string]uint8
+	renderedSegments      map[string]bool
 	stream                *streamCycle
 	previousActiveSegment *config.Segment
 	Overflow              config.Overflow

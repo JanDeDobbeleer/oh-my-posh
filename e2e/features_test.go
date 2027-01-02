@@ -375,6 +375,25 @@ var featureScenarios = []scenario{
 		},
 	},
 	{
+		name:     "tooltip-hide-if-segment",
+		overlays: []harness.Overlay{harness.HiddenTooltips},
+		skips: map[string]string{
+			"bash": "bash has no tooltips",
+			"nu":   "nu has no tooltips",
+		},
+		run: assertHiddenTooltips,
+	},
+	{
+		// The serve daemon renders the prompt, and a process of its own renders the tooltip.
+		name:     "tooltip-hide-if-segment-streaming",
+		overlays: []harness.Overlay{harness.HiddenTooltips, harness.Streaming},
+		skips: map[string]string{
+			"bash": "bash has no tooltips",
+			"nu":   "nu has no tooltips",
+		},
+		run: assertHiddenTooltips,
+	},
+	{
 		name:     "vi-mode-insert",
 		overlays: []harness.Overlay{harness.Transient, harness.ViMode},
 		skips: map[string]string{
@@ -614,5 +633,20 @@ func TestFeatures(t *testing.T) {
 				})
 			}
 		})
+	}
+}
+
+func assertHiddenTooltips(t *testing.T, sh harness.ShellDef, s *harness.Session) {
+	s.WaitFor(regexp.MustCompile(`RMARK`))
+
+	for _, command := range []string{"right", "left"} {
+		s.SendText(command + " ")
+		screen := s.WaitFor(regexp.MustCompile(`SHOWN`))
+		assert.NotContains(t, screen, "DUP-", "%s: the tooltip repeats a segment of the prompt", sh.Name)
+
+		s.SendText("\x03")
+		s.WaitForPrompt()
+		s.SendLine("clear")
+		s.WaitFor(regexp.MustCompile(`^[^\n]*E2E:\d+>[^\n]*RMARK`))
 	}
 }

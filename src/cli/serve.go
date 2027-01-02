@@ -470,6 +470,9 @@ func copyRecords(id int64, records <-chan string, out *os.File, jsonProtocol, vi
 		encoder.SetEscapeHTML(false)
 
 		for record := range records {
+			// Before the record goes out: the shell may ask for a tooltip as soon as it has it.
+			cache.Session.Share(prompt.TooltipContextKeys...)
+
 			if jsonProtocol {
 				payload := struct {
 					Prompt string          `json:"prompt"`
@@ -499,7 +502,7 @@ func copyRecords(id int64, records <-chan string, out *os.File, jsonProtocol, vi
 			fmt.Fprintf(out, "%d%s%s\x00", id, serveIDMarker, record)
 		}
 
-		// Deliberately no cache persistence here: unlike stream/print
+		// Deliberately no other cache persistence here: unlike stream/print
 		// (--save-cache on every prompt), serve keeps the segment and
 		// template caches in memory for the daemon's lifetime - that's the
 		// whole point of a long-lived process. Caches are only flushed to

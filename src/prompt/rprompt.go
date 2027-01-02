@@ -1,8 +1,6 @@
 package prompt
 
 import (
-	"maps"
-
 	"github.com/jandedobbeleer/oh-my-posh/src/cache"
 	"github.com/jandedobbeleer/oh-my-posh/src/config"
 	"github.com/jandedobbeleer/oh-my-posh/src/runtime"
@@ -17,20 +15,8 @@ const (
 func (e *Engine) RPrompt() string {
 	e.renderedSegments = nil
 	if e.needsTooltipContext() {
-		rendered, _ := cache.Session.Get[map[string]uint8](renderedSegmentsKey)
-		e.renderedSegments = maps.Clone(rendered)
-		if e.renderedSegments == nil {
-			e.renderedSegments = make(map[string]uint8)
-		}
-		for name, visibility := range e.renderedSegments {
-			visibility &^= renderedRPrompt
-			if visibility == 0 {
-				delete(e.renderedSegments, name)
-				continue
-			}
-			e.renderedSegments[name] = visibility
-		}
-		defer e.cacheRenderedSegments()
+		e.renderedSegments = make(map[string]bool)
+		defer e.cacheRenderedSegments(renderedRightSegmentsKey)
 	}
 	var rprompt *config.Block
 

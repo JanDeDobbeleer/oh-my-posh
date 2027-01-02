@@ -395,3 +395,60 @@ func TestStoreCloseTouchesDeviceFileMTime(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, info.ModTime().Before(before), "mtime should be bumped to the close time, not left stale")
 }
+
+// A long-lived process shares single entries: another process must see them at once, along with
+// everything else that is in the file, and an unchanged value must not cost a write.
+func TestShare(t *testing.T) {
+	origSession := session
+	t.Cleanup(func() { session = origSession })
+
+	filePath := filepath.Join(t.TempDir(), "session.cache")
+	open := func() *store {
+		s := Session.new()
+		s.filePath = filePath
+		s.persist = true
+		return s
+	}
+
+	other := open()
+	session = other
+	Session.Set(TOGGLECACHE, map[string]bool{"shell": true}, INFINITE)
+	Session.close()
+
+	daemon := open()
+	session = daemon
+	Session.Set("private", "memory only", INFINITE)
+
+	share := func(value string) {
+		session = daemon
+		Session.Set("shared", value, ONEDAY)
+		Session.Share("shared", "missing")
+	}
+
+	share("one")
+
+	session = open()
+	session.mtime = time.Time{}
+	Session.Refresh()
+
+	value, _ := Session.Get[string]("shared")
+	assert.Equal(t, "one", value)
+	toggled, _ := Session.Get[map[string]bool](TOGGLECACHE)
+	assert.True(t, toggled["shell"], "an entry of another process must survive")
+	_, found := Session.Get[string]("private")
+	assert.False(t, found, "only the requested keys go to disk")
+
+	require.NoError(t, os.Remove(filePath))
+	share("one")
+	assert.NoFileExists(t, filePath, "an unchanged value must not be written again")
+
+	daemon.shared["shared"].Timestamp = 0
+	share("one")
+	assert.FileExists(t, filePath, "a value that expired on disk must be written again")
+
+	share("two")
+	session = open()
+	Session.Refresh()
+	value, _ = Session.Get[string]("shared")
+	assert.Equal(t, "two", value)
+}

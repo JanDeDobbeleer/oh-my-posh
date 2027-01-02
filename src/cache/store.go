@@ -6,8 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	libmaps "maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"time"
 
@@ -19,8 +21,10 @@ type store struct {
 	// mtime is the on-disk file's modification time as of the last load or
 	// refresh. A long-lived process (serve) uses it to detect writes made by
 	// other processes (e.g. toggle) between render cycles - see Refresh.
-	mtime    time.Time
-	cache    *maps.Concurrent[*Entry[any]]
+	mtime time.Time
+	cache *maps.Concurrent[*Entry[any]]
+	// shared holds the entries Share last wrote to disk.
+	shared   map[string]*Entry[any]
 	filePath string
 	dirty    bool
 	persist  bool
@@ -77,6 +81,7 @@ func (s Store) init(filePath string, persist bool) {
 	store.filePath = filepath.Join(Path(), filePath)
 	store.persist = persist
 	store.dirty = false
+	store.shared = nil
 	store.locked = false
 	store.mtime = time.Time{}
 
@@ -242,28 +247,93 @@ func (s Store) close() {
 		return
 	}
 
-	cache := store.cache.ToSimple()
+	store.write(store.cache.ToSimple())
+}
 
+// Share writes the given keys to disk while the process keeps running, for a long-lived process
+// (serve) whose values other processes read. It leaves every other entry on disk as is, and does
+// nothing when the values are the ones it wrote before.
+func (s Store) Share(keys ...string) {
+	defer log.Trace(time.Now(), append([]string{string(s)}, keys...)...)
+
+	store := s.get()
+	if store.locked || !store.persist {
+		return
+	}
+
+	changed := make(map[string]*Entry[any], len(keys))
+	for _, key := range keys {
+		entry, found := store.cache.Get(key)
+		if !found {
+			continue
+		}
+
+		shared, found := store.shared[key]
+		if found && !shared.Expired() && reflect.DeepEqual(shared.Value, entry.Value) {
+			continue
+		}
+
+		changed[key] = entry
+	}
+
+	if len(changed) == 0 {
+		return
+	}
+
+	defer lockFile(store.filePath)()
+
+	reader, err := openFile(store.filePath)
+	if err != nil {
+		log.Error(err)
+		return
+	}
+
+	list, err := decodeEntries(reader)
+	_ = reader.Close()
+	if err != nil {
+		log.Error(err)
+	}
+
+	if list == nil {
+		list = make(maps.Simple[*Entry[any]])
+	}
+
+	libmaps.Copy(list, changed)
+
+	if !store.write(list) {
+		return
+	}
+
+	if store.shared == nil {
+		store.shared = make(map[string]*Entry[any], len(keys))
+	}
+
+	libmaps.Copy(store.shared, changed)
+}
+
+func (store *store) write(cache maps.Simple[*Entry[any]]) bool {
 	file, err := openFileForWrite(store.filePath)
 	if err != nil {
 		if errors.Is(err, ErrLocked) {
 			// Became locked between init and close (e.g. another process
 			// started writing meanwhile) — do not recreate/truncate.
-			log.Debugf("(%s) cache file locked on close, skipping persist", string(s))
-			return
+			log.Debugf("cache file locked, skipping persist: %s", store.filePath)
+			return false
 		}
 
 		log.Error(err)
-		return
+		return false
 	}
 
 	enc := gob.NewEncoder(file)
-	if err := enc.Encode(cache); err != nil {
-		log.Error(err)
+	encodeErr := enc.Encode(cache)
+	if encodeErr != nil {
+		log.Error(encodeErr)
 	}
 
-	if err := file.Close(); err != nil {
-		log.Error(err)
+	closeErr := file.Close()
+	if closeErr != nil {
+		log.Error(closeErr)
 	}
 
 	// On Windows, the mmap-backed write path doesn't reliably update the
@@ -276,6 +346,8 @@ func (s Store) close() {
 	if err := os.Chtimes(store.filePath, time.Now(), time.Now()); err != nil {
 		log.Error(err)
 	}
+
+	return encodeErr == nil && closeErr == nil
 }
 
 func (s Store) Get[T any](key string) (T, bool) {

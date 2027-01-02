@@ -26,8 +26,8 @@ func (e *Engine) primaryInternal(fromCache bool) string {
 func (e *Engine) primaryPrompt(fromCache bool) string {
 	e.renderedSegments = nil
 	if e.needsTooltipContext() {
-		e.renderedSegments = make(map[string]uint8)
-		defer e.cacheRenderedSegments()
+		e.renderedSegments = make(map[string]bool)
+		defer e.cacheRenderedSegments(renderedSegmentsKey)
 	}
 	e.rpromptBlock = nil
 	e.startRunCapture()
@@ -52,7 +52,7 @@ func (e *Engine) primaryPrompt(fromCache bool) string {
 
 		prompt := fmt.Sprintf("PS1=%s", shell.QuotePosixStr(e.string()))
 		prompt += fmt.Sprintf("\nRPROMPT=%s", shell.QuotePosixStr(e.rprompt))
-		e.recordRenderedSegments(e.rpromptBlock)
+		e.recordRenderedRPrompt()
 
 		return prompt
 	default:
@@ -215,7 +215,7 @@ func (e *Engine) writePrimaryRightPrompt() {
 	e.write(terminal.SaveCursorPosition())
 	e.write(strings.Repeat(" ", space))
 	e.write(e.rprompt)
-	e.recordRenderedSegments(e.rpromptBlock)
+	e.recordRenderedRPrompt()
 	e.write(terminal.RestoreCursorPosition())
 	e.appendCapturedRuns(gapRun(space), e.rpromptRuns)
 }

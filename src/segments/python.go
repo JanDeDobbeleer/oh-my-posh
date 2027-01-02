@@ -245,7 +245,11 @@ func (p *Python) pyvenvCfgPrompt() string {
 		key = strings.TrimSpace(key)
 		if key == "prompt" {
 			value := strings.TrimSpace(value)
-			return strings.Trim(value, "\"")
+			if len(value) > 1 && (value[0] == '"' || value[0] == '\'') && value[len(value)-1] == value[0] {
+				return value[1 : len(value)-1]
+			}
+
+			return value
 		}
 	}
 

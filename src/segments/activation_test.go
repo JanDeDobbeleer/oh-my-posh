@@ -178,6 +178,12 @@ func TestConfiguredLanguageActivation(t *testing.T) {
 			expectedFileGlobs: []string{"*.rs", "Cargo.toml", "Cargo.lock"},
 		},
 		{
+			Case:                 "blood preset carries its project files",
+			name:                 "blood",
+			expectedFileGlobs:    []string{"*.blood"},
+			expectedProjectFiles: []string{"workspace.blood", "package.blood"},
+		},
+		{
 			Case:                 "zig preset carries its project files",
 			name:                 "zig",
 			expectedFileGlobs:    []string{"*.zig", "*.zon"},

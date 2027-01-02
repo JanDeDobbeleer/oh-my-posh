@@ -215,6 +215,7 @@ export default {
             description: "Segments for programming language runtimes and versions.",
           },
           items: [
+            "segments/languages/blood",
             "segments/languages/clojure",
             "segments/languages/crystal",
             "segments/languages/dart",

@@ -392,6 +392,28 @@
       },
       "enabled": true
     },
+    "blood": {
+      "data": {
+        "BuildMetadata": "",
+        "Error": "",
+        "Executable": "",
+        "Expected": "",
+        "Full": "0.0.30",
+        "InProjectDir": false,
+        "Major": "0",
+        "Minor": "0",
+        "Mismatch": false,
+        "Patch": "30",
+        "Prerelease": "",
+        "Segment": {
+          "Index": 23,
+          "Text": " x "
+        },
+        "Text": " x ",
+        "URL": ""
+      },
+      "enabled": true
+    },
     "brewfather": {
       "data": {
         "BatchName": "Batch 42",

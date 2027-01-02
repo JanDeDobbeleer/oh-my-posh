@@ -417,6 +417,7 @@
             "azfunc",
             "battery",
             "bazel",
+            "blood",
             "brewfather",
             "buf",
             "bun",
@@ -1029,6 +1030,40 @@
                     "title": "Icon",
                     "description": "The icon representing Bazel's logo.",
                     "default": "\ue63a"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "blood"
+              }
+            }
+          },
+          "then": {
+            "title": "Blood Segment",
+            "description": "Display the currently active Blood version.",
+            "properties": {
+              "options": {
+                "allOf": [
+                  {
+                    "$ref": "#/definitions/language_options"
+                  }
+                ],
+                "properties": {
+                  "extensions": {
+                    "default": [
+                      "*.blood"
+                    ]
+                  },
+                  "tooling": {
+                    "default": [
+                      "blood"
+                    ]
                   }
                 }
               }

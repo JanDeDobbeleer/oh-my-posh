@@ -192,6 +192,40 @@ func TestConfiguredLanguageClojurePreset(t *testing.T) {
 	}
 }
 
+func TestConfiguredLanguageBloodPreset(t *testing.T) {
+	cases := []struct {
+		Case         string
+		ProjectFile  string
+		InProjectDir bool
+	}{
+		{Case: "only blood files"},
+		{Case: "workspace", ProjectFile: "workspace.blood", InProjectDir: true},
+		{Case: "package", ProjectFile: "package.blood", InProjectDir: true},
+	}
+	for _, tc := range cases {
+		params := &mockedLanguageParams{
+			cmd:           "blood",
+			versionParam:  "--version",
+			versionOutput: "blood 0.0.30 (#29ac5249, store vintage #0a10e4f8)",
+			extension:     "*.blood",
+		}
+		env, props := getMockedLanguageEnv(params)
+		for _, projectFile := range []string{"workspace.blood", "package.blood"} {
+			var err error
+			if projectFile != tc.ProjectFile {
+				err = errors.New("not found")
+			}
+			env.On("HasParentFilePath", projectFile, false).Return(&runtime.FileInfo{}, err)
+		}
+		b := NewLanguage("blood")
+		b.Init(props, env)
+		assert.True(t, b.Enabled(), tc.Case)
+		assert.Equal(t, "0.0.30", renderTemplate(env, b.Template(), b), tc.Case)
+		assert.Equal(t, "https://github.com/anomalyco/blood/releases/tag/v0.0.30", b.URL, tc.Case)
+		assert.Equal(t, tc.InProjectDir, b.InProjectDir(), tc.Case)
+	}
+}
+
 func TestConfiguredLanguageCrystalPreset(t *testing.T) {
 	cases := []struct {
 		Case           string

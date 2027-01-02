@@ -10,12 +10,16 @@ import (
 	"github.com/jandedobbeleer/oh-my-posh/src/terminal"
 )
 
-const renderedSegmentsKey = "rendered_segments"
-
+// The right prompt has its own key: most shells render it in another process than the primary
+// prompt, and neither may overwrite what the other one rendered.
 const (
-	renderedPrompt uint8 = 1 << iota
-	renderedRPrompt
+	renderedSegmentsKey      = "rendered_segments"
+	renderedRightSegmentsKey = "rendered_segments_right"
 )
+
+// TooltipContextKeys are the session cache entries of the primary prompt that rendering a tooltip
+// depends on. The serve daemon has to share them, as tooltips render in their own process.
+var TooltipContextKeys = []string{renderedSegmentsKey, RPromptKey, RPromptLengthKey}
 
 func (e *Engine) needsTooltipContext() bool {
 	return slices.ContainsFunc(e.Config.Tooltips, func(tooltip *config.Segment) bool {
@@ -28,29 +32,30 @@ func (e *Engine) recordRenderedSegments(block *config.Block) {
 		return
 	}
 
-	var visibility uint8
-	switch block.Type {
-	case config.Prompt:
-		visibility = renderedPrompt
-	case config.RPrompt:
-		visibility = renderedRPrompt
-	default:
-		return
-	}
-
 	for _, segment := range block.Segments {
 		if segment.Killed || e.segmentPending(segment) || e.segmentAbandoned(segment) {
 			continue
 		}
 
 		if segment.Enabled {
-			e.renderedSegments[segment.Name()] |= visibility
+			e.renderedSegments[segment.Name()] = true
 		}
 	}
 }
 
-func (e *Engine) cacheRenderedSegments() {
-	cache.Session.Set(renderedSegmentsKey, e.renderedSegments, cache.ONEDAY)
+// recordRenderedRPrompt also empties what a separate right prompt left behind, for when the shell
+// falls back from streaming to printing both prompts at once.
+func (e *Engine) recordRenderedRPrompt() {
+	if e.renderedSegments == nil {
+		return
+	}
+
+	e.recordRenderedSegments(e.rpromptBlock)
+	cache.Session.Set(renderedRightSegmentsKey, map[string]bool{}, cache.ONEDAY)
+}
+
+func (e *Engine) cacheRenderedSegments(key string) {
+	cache.Session.Set(key, e.renderedSegments, cache.ONEDAY)
 	e.renderedSegments = nil
 }
 
@@ -92,7 +97,7 @@ func (e *Engine) tooltipFallback() string {
 func (e *Engine) Tooltip(tip string) string {
 	tip = strings.Trim(tip, " ")
 	tooltips := make([]*config.Segment, 0, 1)
-	var rendered map[string]uint8
+	var rendered, renderedRight map[string]bool
 	contextLoaded := false
 
 	for _, tooltip := range e.Config.Tooltips {
@@ -102,10 +107,11 @@ func (e *Engine) Tooltip(tip string) string {
 
 		if tooltip.HideIfSegment {
 			if !contextLoaded {
-				rendered, _ = cache.Session.Get[map[string]uint8](renderedSegmentsKey)
+				rendered, _ = cache.Session.Get[map[string]bool](renderedSegmentsKey)
+				renderedRight, _ = cache.Session.Get[map[string]bool](renderedRightSegmentsKey)
 				contextLoaded = true
 			}
-			if rendered[tooltip.Name()] != 0 {
+			if rendered[tooltip.Name()] || renderedRight[tooltip.Name()] {
 				continue
 			}
 		}

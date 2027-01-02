@@ -118,10 +118,12 @@ func TestTooltipContext(t *testing.T) {
 				cache.Session.Delete(RPromptKey)
 				cache.Session.Delete(RPromptLengthKey)
 				cache.Session.Delete(renderedSegmentsKey)
+				cache.Session.Delete(renderedRightSegmentsKey)
 			})
 			cache.Session.Delete(RPromptKey)
 			cache.Session.Delete(RPromptLengthKey)
 			cache.Session.Delete(renderedSegmentsKey)
+			cache.Session.Delete(renderedRightSegmentsKey)
 
 			flags := &runtime.Flags{IsPrimary: true}
 			env := new(mock.Environment)
@@ -207,8 +209,9 @@ func TestTooltipContext(t *testing.T) {
 			if tc.SeparateRPrompt {
 				engine.RPrompt()
 			}
-			previousContext, tracked := cache.Session.Get[map[string]uint8](renderedSegmentsKey)
+			previousContext, tracked := cache.Session.Get[map[string]bool](renderedSegmentsKey)
 			assert.Equal(t, tc.HideIfSegment || tc.Multiple, tracked)
+			previousRight, _ := cache.Session.Get[map[string]bool](renderedRightSegmentsKey)
 			originalContext := libmaps.Clone(previousContext)
 			_, cachedRPrompt := cache.Session.Get[string](RPromptKey)
 			assert.Equal(t, tc.HideIfSegment || tc.Multiple || !tc.Action.IsDefault(), cachedRPrompt)
@@ -228,12 +231,13 @@ func TestTooltipContext(t *testing.T) {
 				engine.renderFromBlocks()
 			}
 			if tc.DisableTracking {
-				currentContext, ok := cache.Session.Get[map[string]uint8](renderedSegmentsKey)
+				currentContext, ok := cache.Session.Get[map[string]bool](renderedSegmentsKey)
 				require.True(t, ok)
 				assert.Equal(t, originalContext, currentContext)
 			}
 			if tc.PreviousContext {
 				cache.Session.Set(renderedSegmentsKey, previousContext, cache.ONEDAY)
+				cache.Session.Set(renderedRightSegmentsKey, previousRight, cache.ONEDAY)
 			}
 			flags.IsPrimary = false
 

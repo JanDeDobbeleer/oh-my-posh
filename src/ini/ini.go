@@ -48,6 +48,10 @@ func parse(src string, verbatim, gitConfig bool) (*File, error) {
 	file := &File{sections: make(map[string]*Section)}
 
 	src = strings.TrimPrefix(src, "\ufeff")
+	if gitConfig {
+		src = joinGitLines(src)
+	}
+
 	current := file.section("")
 
 	for line := range strings.Lines(src) {
@@ -74,7 +78,13 @@ func parse(src string, verbatim, gitConfig bool) (*File, error) {
 
 		delim := strings.IndexAny(line, "=:")
 		if delim < 0 {
-			return nil, errors.New("key-value delimiter not found: " + line)
+			if !gitConfig {
+				return nil, errors.New("key-value delimiter not found: " + line)
+			}
+
+			// git reads a key without a value as boolean true
+			delim = len(line)
+			line += "=true"
 		}
 
 		name := strings.TrimSpace(line[:delim])
@@ -150,6 +160,55 @@ func parseGitValue(raw string) string {
 	}
 
 	return value.String()[:end]
+}
+
+// joinGitLines joins values that git continues on the next line with a trailing
+// backslash, such as a multi-line alias. A backslash that is itself escaped or
+// part of a comment doesn't continue the line.
+func joinGitLines(src string) string {
+	if !strings.Contains(src, "\\\n") && !strings.Contains(src, "\\\r\n") {
+		return src
+	}
+
+	var joined strings.Builder
+	quoted := false
+	comment := false
+
+	for i := 0; i < len(src); i++ {
+		c := src[i]
+
+		switch {
+		case c == '\n':
+			quoted = false
+			comment = false
+		case comment:
+		case c == '\\':
+			rest := src[i+1:]
+			if strings.HasPrefix(rest, "\n") {
+				i++
+				continue
+			}
+
+			if strings.HasPrefix(rest, "\r\n") {
+				i += 2
+				continue
+			}
+
+			if rest != "" {
+				joined.WriteByte(c)
+				i++
+				c = src[i]
+			}
+		case c == '"':
+			quoted = !quoted
+		case !quoted && (c == '#' || c == ';'):
+			comment = true
+		}
+
+		joined.WriteByte(c)
+	}
+
+	return joined.String()
 }
 
 func gitEscape(c byte) byte {

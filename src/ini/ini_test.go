@@ -83,11 +83,24 @@ func TestLoadGitConfigSyntax(t *testing.T) {
 		{Case: "escaped quote", Src: "[s]\n\tkey = " + `"say \"hi\""` + "\n", Section: "s", Key: "key", Expected: `say "hi"`},
 		{Case: "escaped tab", Src: "[s]\n\tkey = " + `a\tb` + "\n", Section: "s", Key: "key", Expected: "a\tb"},
 		{Case: "single quotes are literal", Src: "[s]\n\tkey = 'value'\n", Section: "s", Key: "key", Expected: "'value'"},
+		{Case: "continued value", Src: "[s]\n\tkey = one \\\ntwo\n", Section: "s", Key: "key", Expected: "one two"},
+		{Case: "continued inside quotes", Src: "[s]\n\tkey = \"one \\\n # two = three; four\"\n", Section: "s", Key: "key", Expected: "one  # two = three; four"},
+		{Case: "continued with CRLF", Src: "[s]\r\n\tkey = one \\\r\ntwo\r\n", Section: "s", Key: "key", Expected: "one two"},
+		{Case: "comment ending in backslash", Src: "[s]\n\t# comment \\\n\tkey = value\n", Section: "s", Key: "key", Expected: "value"},
+		{Case: "trailing comment ending in backslash", Src: "[s]\n\tkey = value # comment \\\n\tnext = 1\n", Section: "s", Key: "next", Expected: "1"},
+		{Case: "escaped backslash at line end", Src: "[s]\n\tkey = path\\\\\n\tnext = 1\n", Section: "s", Key: "key", Expected: `path\`},
+		{Case: "key after escaped backslash", Src: "[s]\n\tkey = path\\\\\n\tnext = 1\n", Section: "s", Key: "next", Expected: "1"},
+		{Case: "valueless key", Src: "[s]\n\tflag\n", Section: "s", Key: "flag", Expected: "true"},
+		{Case: "key after continued value", Src: "[s]\n\tkey = one \\\ntwo\n\tnext = 1\n", Section: "s", Key: "next", Expected: "1"},
+		{Case: "key after valueless key", Src: "[s]\n\tflag\n\tnext = 1\n", Section: "s", Key: "next", Expected: "1"},
 	}
 
 	for _, tc := range cases {
 		file, err := LoadGitConfig(tc.Src)
-		assert.NoError(t, err, tc.Case)
+		if !assert.NoError(t, err, tc.Case) {
+			continue
+		}
+
 		assert.Equal(t, tc.Expected, file.Section(tc.Section).Key(tc.Key).String(), tc.Case)
 	}
 }

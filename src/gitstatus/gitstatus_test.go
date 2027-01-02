@@ -231,6 +231,29 @@ func TestLoadParityGlobalExcludesFile(t *testing.T) {
 	}
 }
 
+// TestLoadParityGlobalConfigMultilineValue keeps core.excludesFile in a global
+// config that also holds an alias continued over several lines.
+func TestLoadParityGlobalConfigMultilineValue(t *testing.T) {
+	skipIfNoGit(t)
+	hermeticHome(t)
+
+	dir := t.TempDir()
+	initGitRepo(t, dir)
+
+	writeFile(t, dir, "a.txt", "a\n")
+	runGit(t, dir, "add", ".")
+	runGit(t, dir, "commit", "-q", "-m", "base")
+
+	excludes := filepath.Join(t.TempDir(), "ignore")
+	writeFile(t, filepath.Dir(excludes), "ignore", "*.log\n")
+
+	config := "[alias]\n\tlg = log \\\n\t\t--oneline\n[core]\n\texcludesFile = " + filepath.ToSlash(excludes) + "\n"
+	writeFile(t, os.Getenv("HOME"), ".gitconfig", config)
+	writeFile(t, dir, "drop.log", "dropped\n")
+
+	assertParity(t, dir, "")
+}
+
 // assertParity loads the native status for dir and compares it against what
 // parsePorcelainV2 derives from a real `git status` invocation in the same
 // directory.

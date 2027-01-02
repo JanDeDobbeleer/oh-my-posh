@@ -44,6 +44,10 @@
     "docId": "bazel"
   },
   {
+    "type": "blood",
+    "docId": "blood"
+  },
+  {
     "type": "brewfather",
     "docId": "brewfather"
   },

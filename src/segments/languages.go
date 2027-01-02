@@ -20,6 +20,7 @@ type languageDefinition struct {
 }
 
 const (
+	bloodToolName     = "blood"
 	gfortranToolName  = "gfortran"
 	rbenvToolName     = "rbenv"
 	rvmPromptToolName = "rvm-prompt"
@@ -139,6 +140,23 @@ var languageDefinitions = map[string]languageDefinition{
 			},
 		},
 		defaultTooling: []string{clojureToolName, leinToolName},
+	},
+	// Not marked versionCacheable: blood reads the toolchain pinned in the
+	// enclosing workspace.blood or package.blood and hands over to that version
+	// when it is installed, so the same binary can report another version per
+	// directory.
+	"blood": {
+		extensions:   []string{"*.blood"},
+		projectFiles: []string{"workspace.blood", "package.blood"},
+		tooling: map[string]*cmd{
+			bloodToolName: {
+				executable: bloodToolName,
+				args:       []string{versionFlagArg},
+				regex:      `blood ` + versionRegex,
+			},
+		},
+		defaultTooling:     []string{bloodToolName},
+		versionURLTemplate: "https://github.com/anomalyco/blood/releases/tag/v{{ .Full }}",
 	},
 	"crystal": {
 		extensions: []string{"*.cr", "shard.yml"},

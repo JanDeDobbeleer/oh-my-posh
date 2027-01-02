@@ -57,6 +57,8 @@ const (
 	BATTERY SegmentType = "battery"
 	// BAZEL writes the bazel version
 	BAZEL SegmentType = "bazel"
+	// BLOOD writes the active blood version
+	BLOOD SegmentType = "blood"
 	// Brewfather segment
 	BREWFATHER SegmentType = "brewfather"
 	// Buf segment writes the active buf version

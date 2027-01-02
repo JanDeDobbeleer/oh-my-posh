@@ -51,6 +51,7 @@ var Segments = map[SegmentType]func() SegmentWriter{
 	AZFUNC:          func() SegmentWriter { return &segments.AzFunc{} },
 	BATTERY:         func() SegmentWriter { return &segments.Battery{} },
 	BAZEL:           func() SegmentWriter { return &segments.Bazel{} },
+	BLOOD:           func() SegmentWriter { return segments.NewLanguage(string(BLOOD)) },
 	BREWFATHER:      func() SegmentWriter { return &segments.Brewfather{} },
 	BUF:             func() SegmentWriter { return &segments.Buf{} },
 	BUN:             func() SegmentWriter { return &segments.Bun{} },

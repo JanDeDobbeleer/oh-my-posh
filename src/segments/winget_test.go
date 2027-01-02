@@ -1,6 +1,7 @@
 package segments
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/jandedobbeleer/oh-my-posh/src/runtime"
@@ -240,5 +241,71 @@ Python 3.11        Python.Python.3.11          3.11.0`,
 			assert.Equal(t, tc.ExpectedFirst.Current, packages[0].Current, tc.Case+" - Current")
 			assert.Equal(t, tc.ExpectedFirst.Available, packages[0].Available, tc.Case+" - Available")
 		}
+	}
+}
+
+func TestWinGetParseTables(t *testing.T) {
+	discord := WinGetPackage{Name: "Discord", ID: "Discord.Discord", Current: "1.0.9187", Available: "1.0.9188"}
+	spotify := WinGetPackage{Name: "Spotify", ID: "Spotify.Spotify", Current: "1.2.60.564.gcc6305cb", Available: "1.2.61.427.g5b75eb06"}
+
+	cases := []struct {
+		Case     string
+		Output   string
+		Expected []WinGetPackage
+	}{
+		{
+			Case: "Second table for packages that require explicit targeting",
+			Output: `Name    Id              Version              Available            Source
+------------------------------------------------------------------------
+Spotify Spotify.Spotify 1.2.60.564.gcc6305cb 1.2.61.427.g5b75eb06 winget
+2 upgrades available.
+
+The following packages have an upgrade available, but require explicit targeting for upgrade:
+Name    Id              Version  Available Source
+-------------------------------------------------
+Discord Discord.Discord 1.0.9187 1.0.9188  winget`,
+			Expected: []WinGetPackage{spotify, discord},
+		},
+		{
+			Case: "Notes after the last table",
+			Output: `The following packages have an upgrade available, but require explicit targeting for upgrade:
+Name    Id              Version  Available Source
+-------------------------------------------------
+Discord Discord.Discord 1.0.9187 1.0.9188  winget
+1 package(s) have version numbers that cannot be determined. Use --include-unknown to see all results.
+1 package(s) have pins that prevent upgrade. Use the 'winget pin' command to view and edit pins. Using the '--include-pinned' argument may show more results.`,
+			Expected: []WinGetPackage{discord},
+		},
+		{
+			Case: "Chinese notes",
+			Output: `名称    ID              版本     可用     源
+-------------------------------------------------
+Discord Discord.Discord 1.0.9187 1.0.9188 winget
+1 升级可用。
+1 程序包的版本号无法确定。使用 --include-unknown 查看所有结果。`,
+			Expected: []WinGetPackage{discord},
+		},
+		{
+			Case: "Korean headers of two words",
+			Output: `이름    장치 ID         버전     사용 가능 원본
+------------------------------------------------
+Discord Discord.Discord 1.0.9187 1.0.9188  winget
+1 업그레이드를 사용할 수 있습니다.`,
+			Expected: []WinGetPackage{discord},
+		},
+		{
+			Case: "Combining mark in package name",
+			Output: "Name Id          Version Available Source\n" +
+				"-----------------------------------------\n" +
+				"Cafe\u0301 Cafe.Player 1.0.0   1.1.0     winget",
+			Expected: []WinGetPackage{{Name: "Cafe\u0301", ID: "Cafe.Player", Current: "1.0.0", Available: "1.1.0"}},
+		},
+	}
+
+	for _, tc := range cases {
+		w := &WinGet{}
+
+		assert.Equal(t, tc.Expected, w.parseWinGetOutput(tc.Output), tc.Case)
+		assert.Equal(t, tc.Expected, w.parseWinGetOutput(strings.ReplaceAll(tc.Output, "\n", "\r\n")), tc.Case+" - CRLF")
 	}
 }
